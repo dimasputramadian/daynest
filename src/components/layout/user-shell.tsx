@@ -97,8 +97,8 @@ export function UserShell({
       {mobileOpen ? (
         <div className="fixed inset-0 z-40 lg:hidden" role="dialog" aria-modal="true" aria-label="Menu navigasi">
           <button className="absolute inset-0 bg-[#292f29]/40" aria-label="Tutup menu" onClick={() => setMobileOpen(false)} />
-          <div className="absolute inset-y-0 left-0 flex w-[280px] flex-col border-r border-border bg-surface p-4 motion-safe:animate-in motion-safe:slide-in-from-left-2 motion-safe:fade-in duration-200">
-            <div className="flex items-center justify-between">
+          <div className="absolute inset-y-0 left-0 flex h-dvh max-h-dvh w-[280px] flex-col border-r border-border bg-surface p-4 motion-safe:animate-in motion-safe:slide-in-from-left-2 motion-safe:fade-in duration-200">
+            <div className="flex shrink-0 items-center justify-between">
               <span className="font-serif text-2xl tracking-tight text-[#354839] dark:text-[#b3c4a1]">daynest</span>
               <IconTooltip label="Tutup menu">
                 <button type="button" className="inline-flex h-10 w-10 items-center justify-center rounded-md text-muted-foreground hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring" aria-label="Tutup menu" onClick={() => setMobileOpen(false)}>
@@ -106,13 +106,13 @@ export function UserShell({
                 </button>
               </IconTooltip>
             </div>
-            <nav className="mt-8 flex-1 space-y-1" aria-label="Navigasi utama">
+            <nav className="mt-8 min-h-0 flex-1 space-y-1 overflow-y-auto overflow-x-hidden no-scrollbar" aria-label="Navigasi utama">
               {navItems.map((item) => (
                 <NavLink key={item.href} item={item} active={isActive(pathname, item.href)} collapsed={false} onNavigate={() => setMobileOpen(false)} />
               ))}
               {isAdmin ? <NavLink item={{ href: "/admin", label: "Admin", icon: Shield, secondary: true }} active={pathname.startsWith("/admin")} collapsed={false} onNavigate={() => setMobileOpen(false)} /> : null}
             </nav>
-            <div className="border-t border-border pt-4">
+            <div className="shrink-0 border-t border-border pt-4">
               <p className="truncate text-sm font-medium text-ink">{displayName}</p>
               <p className="truncate text-xs text-muted-foreground">{email}</p>
               <form action={signOutAction} className="mt-3">
@@ -126,8 +126,8 @@ export function UserShell({
       ) : null}
 
       <div className="lg:flex">
-        <aside className={cn("sticky top-0 hidden h-screen shrink-0 overflow-x-hidden border-r border-border bg-surface lg:flex lg:flex-col", collapsed ? "w-[76px]" : "w-[264px]")}>
-          <div className={cn("flex h-16 items-center border-b border-border px-4", collapsed ? "justify-center" : "justify-between")}>
+        <aside className={cn("sticky top-0 hidden h-dvh shrink-0 overflow-x-hidden overflow-y-hidden border-r border-border bg-surface lg:flex lg:flex-col", collapsed ? "w-[76px]" : "w-[264px]")}>
+          <div className={cn("flex h-16 shrink-0 items-center border-b border-border px-4", collapsed ? "justify-center" : "justify-between")}>
             {!collapsed ? (
               <Link href="/today" className="font-serif text-2xl tracking-tight text-[#354839] dark:text-[#b3c4a1]">daynest</Link>
             ) : (
@@ -144,7 +144,7 @@ export function UserShell({
             ) : null}
           </div>
           {collapsed ? (
-            <div className="flex justify-center py-2">
+            <div className="flex shrink-0 justify-center py-2">
               <IconTooltip label="Buka sidebar" side="bottom">
                 <button type="button" onClick={() => setCollapsed(false)} aria-label="Buka sidebar" aria-expanded={!collapsed} className="inline-flex h-9 w-9 items-center justify-center rounded-md text-muted-foreground hover:bg-muted hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
                   <ChevronRight className="h-4 w-4" />
@@ -153,7 +153,7 @@ export function UserShell({
             </div>
           ) : null}
 
-          <nav className="flex-1 space-y-1 overflow-y-auto overflow-x-hidden px-3 py-4" aria-label="Navigasi utama">
+          <nav className="min-h-0 flex-1 space-y-1 overflow-y-auto overflow-x-hidden no-scrollbar px-3 py-4" aria-label="Navigasi utama">
             {!collapsed ? <p className="px-3 pb-2 text-[11px] font-semibold uppercase tracking-[0.12em] text-muted-foreground">Utama</p> : null}
             {primary.map((item) => (
               <NavLink key={item.href} item={item} active={isActive(pathname, item.href)} collapsed={collapsed} />
@@ -166,7 +166,7 @@ export function UserShell({
             {isAdmin ? <NavLink item={{ href: "/admin", label: "Admin", icon: Shield, secondary: true }} active={pathname.startsWith("/admin")} collapsed={collapsed} /> : null}
           </nav>
 
-          <div className={cn("border-t border-border p-3", collapsed && "flex flex-col items-center")}>
+          <div className={cn("shrink-0 border-t border-border p-3", collapsed && "flex flex-col items-center")}>
             {!collapsed ? (
               <div className="flex items-center gap-3 rounded-lg px-2 py-2">
                 <div className="flex h-9 w-9 items-center justify-center rounded-full bg-[#dce3d3] text-sm font-medium text-[#354839] dark:bg-[#3a4a3c] dark:text-[#dce3d3]">
