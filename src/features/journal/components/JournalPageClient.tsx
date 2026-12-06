@@ -4,10 +4,8 @@ import { useCallback, useState, useTransition } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { motion } from "motion/react";
 import { Plus, PenLine, NotebookPen, Sparkles } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { useEffectiveReducedMotion } from "@/components/layout/motion-preferences";
 import { JournalList } from "@/features/journal/components/JournalList";
 import type { JournalEntry, JournalSort } from "@/features/journal/types";
 import type { JournalEntryType } from "@/types/database";
@@ -18,7 +16,7 @@ export function JournalPageClient({
   entries: JournalEntry[]; total: number; page: number; pageCount: number; query: string; entryType: JournalEntryType | "all";
   fromDate: string; toDate: string; sort: JournalSort; today: string; loadError: string | null;
 }) {
-  const router = useRouter(); const reduce = useEffectiveReducedMotion(); const [, startTransition] = useTransition();
+  const router = useRouter(); const [, startTransition] = useTransition();
   const [q, setQ] = useState(query);
 
   const push = useCallback((params: Record<string, string>) => {
@@ -32,16 +30,16 @@ export function JournalPageClient({
   }, [q, entryType, fromDate, toDate, sort, router]);
 
   return (
-    <motion.div initial={reduce ? false : { opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.2 }} className="mx-auto max-w-5xl">
+    <div className="mx-auto max-w-5xl">
       <div className="relative mb-4 flex flex-wrap items-end justify-between gap-3 overflow-hidden rounded-[12px] border border-border bg-surface/50 p-4">
         <Image
-          src="/images/journal-cover.jpg"
+          src="/images/journal-cover.webp"
           alt=""
           fill
           aria-hidden="true"
           className="object-cover"
           sizes="(max-width: 1024px) 100vw, 1024px"
-          loading="lazy"
+          priority
         />
         <div className="absolute inset-0 bg-canvas/80 dark:bg-canvas/85" aria-hidden="true" />
         <div className="relative z-10">
@@ -75,6 +73,6 @@ export function JournalPageClient({
           onPageChange={(p) => { const sp = new URLSearchParams(); if (q) sp.set("q", q); if (entryType !== "all") sp.set("type", entryType); if (fromDate) sp.set("from", fromDate); if (toDate) sp.set("to", toDate); sp.set("sort", sort); sp.set("page", String(p)); startTransition(() => router.push(`/journal?${sp.toString()}`)); }}
         />
       </div>
-    </motion.div>
+    </div>
   );
 }

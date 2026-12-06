@@ -5,13 +5,13 @@ export default function Page() {
   return (
     <div className="relative min-h-screen overflow-hidden bg-canvas text-ink">
       <Image
-        src="/images/breathe-cover.jpg"
+        src="/images/breathe-cover.webp"
         alt=""
         fill
         aria-hidden="true"
         className="object-cover"
         sizes="100vw"
-        loading="lazy"
+        priority
       />
       <div className="absolute inset-0 bg-canvas/70 dark:bg-canvas/80" aria-hidden="true" />
       <div className="relative z-10 flex min-h-screen flex-col items-center justify-center gap-6 px-4">

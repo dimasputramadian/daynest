@@ -34,7 +34,7 @@ export default function LandingPage() {
       <main>
         <section className="relative mx-auto grid w-full max-w-6xl gap-10 overflow-hidden rounded-[24px] px-5 pb-16 pt-8 sm:px-8 lg:grid-cols-[1.1fr_0.9fr] lg:items-end lg:pb-24 lg:pt-14">
           <Image
-            src="/images/landing-hero.jpg"
+            src="/images/landing-hero.webp"
             alt=""
             fill
             aria-hidden="true"

@@ -1,7 +1,7 @@
 ﻿"use client";
 
 import * as React from "react";
-import Link from "next/link";
+import Link, { useLinkStatus } from "next/link";
 import { usePathname } from "next/navigation";
 import {
   CalendarDays,
@@ -97,7 +97,7 @@ export function UserShell({
       {mobileOpen ? (
         <div className="fixed inset-0 z-40 lg:hidden" role="dialog" aria-modal="true" aria-label="Menu navigasi">
           <button className="absolute inset-0 bg-[#292f29]/40" aria-label="Tutup menu" onClick={() => setMobileOpen(false)} />
-          <div className="absolute inset-y-0 left-0 flex w-[280px] flex-col border-r border-border bg-surface p-4">
+          <div className="absolute inset-y-0 left-0 flex w-[280px] flex-col border-r border-border bg-surface p-4 motion-safe:animate-in motion-safe:slide-in-from-left-2 motion-safe:fade-in duration-200">
             <div className="flex items-center justify-between">
               <span className="font-serif text-2xl tracking-tight text-[#354839] dark:text-[#b3c4a1]">daynest</span>
               <IconTooltip label="Tutup menu">
@@ -126,7 +126,7 @@ export function UserShell({
       ) : null}
 
       <div className="lg:flex">
-        <aside className={cn("sticky top-0 hidden h-screen shrink-0 border-r border-border bg-surface lg:flex lg:flex-col", collapsed ? "w-[76px]" : "w-[264px]")}>
+        <aside className={cn("sticky top-0 hidden h-screen shrink-0 overflow-x-hidden border-r border-border bg-surface lg:flex lg:flex-col", collapsed ? "w-[76px]" : "w-[264px]")}>
           <div className={cn("flex h-16 items-center border-b border-border px-4", collapsed ? "justify-center" : "justify-between")}>
             {!collapsed ? (
               <Link href="/today" className="font-serif text-2xl tracking-tight text-[#354839] dark:text-[#b3c4a1]">daynest</Link>
@@ -153,7 +153,7 @@ export function UserShell({
             </div>
           ) : null}
 
-          <nav className="flex-1 space-y-1 overflow-y-auto px-3 py-4" aria-label="Navigasi utama">
+          <nav className="flex-1 space-y-1 overflow-y-auto overflow-x-hidden px-3 py-4" aria-label="Navigasi utama">
             {!collapsed ? <p className="px-3 pb-2 text-[11px] font-semibold uppercase tracking-[0.12em] text-muted-foreground">Utama</p> : null}
             {primary.map((item) => (
               <NavLink key={item.href} item={item} active={isActive(pathname, item.href)} collapsed={collapsed} />
@@ -215,7 +215,7 @@ export function UserShell({
               <Link key={item.href} href={item.href} onClick={() => setMobileOpen(false)} className={cn("flex min-h-[60px] flex-col items-center justify-center gap-1 px-1 text-[11px]", active ? "text-[#354839] dark:text-[#b3c4a1]" : "text-muted-foreground")}>
                 <Icon className={cn("h-5 w-5", active && "stroke-[2.2]")} />
                 <span>{item.label}</span>
-                {active ? <span className="h-1 w-1 rounded-full bg-current" aria-hidden="true" /> : <span className="h-1 w-1" aria-hidden="true" />}
+                <LinkStatusDot active={active} className="h-1 w-1" />
               </Link>
             );
           })}
@@ -234,15 +234,34 @@ function NavLink({ item, active, collapsed, onNavigate }: { item: NavItem; activ
       onClick={onNavigate}
       title={collapsed ? item.label : undefined}
       className={cn(
-        "group flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm transition-colors",
+        "group flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm transition-colors duration-150",
         active ? "bg-[#e7ecdf] text-[#243128] dark:bg-[#3a4a3c] dark:text-[#eceae0]" : "text-muted-foreground hover:bg-muted hover:text-ink",
         collapsed && "justify-center px-0",
       )}
     >
-      <Icon className={cn("h-[18px] w-[18px] shrink-0", active && "text-[#354839] dark:text-[#b3c4a1]")} />
-      {!collapsed ? <span>{item.label}</span> : <span className="sr-only">{item.label}</span>}
-      {active && !collapsed ? <span className="ml-auto h-1.5 w-1.5 rounded-full bg-[#354839] dark:bg-[#b3c4a1]" aria-hidden="true" /> : null}
+      <Icon className={cn("h-[18px] w-[18px] shrink-0 transition-transform duration-150 group-hover:scale-[1.03]", active && "text-[#354839] dark:text-[#b3c4a1]")} />
+      {!collapsed ? <span className="motion-safe:animate-in motion-safe:fade-in duration-200">{item.label}</span> : <span className="sr-only">{item.label}</span>}
+      {!collapsed ? <LinkStatusDot active={active} className="ml-auto" /> : null}
     </Link>
+  );
+}
+
+/**
+ * Instant navigation feedback for a <Link>: pulses while the destination is
+ * pending (Next `useLinkStatus`), then settles to the active dot. Gives users a
+ * response on the same tick as the click, before the server round-trip finishes.
+ */
+function LinkStatusDot({ active, className }: { active: boolean; className?: string }) {
+  const { pending } = useLinkStatus();
+  return (
+    <span
+      aria-hidden="true"
+      className={cn(
+        "h-1.5 w-1.5 shrink-0 rounded-full bg-current transition-opacity duration-150",
+        pending ? "opacity-80 motion-safe:animate-pulse" : active ? "opacity-100" : "opacity-0",
+        className,
+      )}
+    />
   );
 }
 
@@ -254,7 +273,7 @@ function UserMenuButton({ displayName, email, isAdmin }: { displayName: string; 
         <button
           type="button"
           onClick={() => setOpen((v) => !v)}
-          className="flex h-9 w-9 items-center justify-center rounded-full bg-[#dce3d3] text-sm font-medium text-[#354839] dark:bg-[#3a4a3c] dark:text-[#dce3d3] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          className="flex h-9 w-9 items-center justify-center rounded-full bg-[#dce3d3] text-sm font-medium text-[#354839] transition-transform duration-150 active:scale-[0.97] dark:bg-[#3a4a3c] dark:text-[#dce3d3] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
           aria-label={open ? "Tutup menu akun" : "Buka menu akun"}
           aria-haspopup="menu"
           aria-expanded={open}
@@ -265,7 +284,7 @@ function UserMenuButton({ displayName, email, isAdmin }: { displayName: string; 
       {open ? (
         <>
           <button className="fixed inset-0 z-10" aria-label="Tutup menu akun" onClick={() => setOpen(false)} />
-          <div className="absolute right-0 top-11 z-20 w-64 rounded-xl border border-border bg-surface p-2 shadow-sm" role="menu">
+          <div className="absolute right-0 top-11 z-20 w-64 rounded-xl border border-border bg-surface p-2 shadow-sm motion-safe:animate-in motion-safe:fade-in motion-safe:zoom-in-95 duration-150" role="menu">
             <div className="px-3 py-2">
               <p className="truncate text-sm font-medium text-ink">{displayName}</p>
               <p className="truncate text-xs text-muted-foreground">{email}</p>

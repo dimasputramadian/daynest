@@ -1,6 +1,7 @@
 import { requireAuth } from "@/lib/auth/session";
 import { createClient } from "@/lib/supabase/server";
 import { MotionPreferences } from "@/components/layout/motion-preferences";
+import { UserShell } from "@/components/layout/user-shell";
 import type { ReducedMotionPreference } from "@/types/database";
 
 function isReducedMotion(value: string | null | undefined): value is ReducedMotionPreference {
@@ -12,11 +13,12 @@ function toReducedMotion(value: string | null | undefined): ReducedMotionPrefere
 }
 
 /**
- * Authenticated app area. Server-side auth; applies user motion preference.
- * Individual pages still render <UserShell>; this layout only wraps with MotionPreferences.
+ * Authenticated app area. Server-side auth; applies user motion preference and
+ * renders the shared <UserShell> once so it persists across client navigation
+ * (no shell remount / layout flash between routes).
  */
 export default async function UserAreaLayout({ children }: { children: React.ReactNode }) {
-  const { user } = await requireAuth();
+  const { user, profile } = await requireAuth();
 
   let reducedMotion: ReducedMotionPreference = "system";
   try {
@@ -27,5 +29,15 @@ export default async function UserAreaLayout({ children }: { children: React.Rea
     // fall back to system preference; never block rendering on preference read
   }
 
-  return <MotionPreferences preference={reducedMotion}>{children}</MotionPreferences>;
+  return (
+    <MotionPreferences preference={reducedMotion}>
+      <UserShell
+        displayName={profile.display_name || "Pengguna"}
+        email={user.email ?? ""}
+        isAdmin={profile.role === "admin"}
+      >
+        {children}
+      </UserShell>
+    </MotionPreferences>
+  );
 }

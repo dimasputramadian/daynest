@@ -1,5 +1,6 @@
-import "server-only";
+﻿import "server-only";
 
+import { cache } from "react";
 import { createClient } from "@/lib/supabase/server";
 import type { Category, Subtask, Task, TaskCategoryRef } from "@/features/tasks/types";
 import type { CategoryColor, TaskPriority, TaskStatus } from "@/types/database";
@@ -48,15 +49,15 @@ export class TasksLoadError extends Error {
 }
 
 /** User timezone from preferences; falls back to Asia/Jakarta. */
-export async function getUserTimezone(userId: string): Promise<string> {
+export const getUserTimezone = cache(async (userId: string): Promise<string> => {
   const supabase = await createClient();
   const { data } = await supabase.from("user_preferences").select("timezone").eq("user_id", userId).maybeSingle();
   const tz = data?.timezone;
   if (tz && isValidTimeZone(tz)) return tz;
   return DEFAULT_TIMEZONE;
-}
+});
 
-export async function loadCategories(userId: string): Promise<Category[]> {
+export const loadCategories = cache(async (userId: string): Promise<Category[]> => {
   const supabase = await createClient();
   const { data, error } = await supabase
     .from("categories")
@@ -75,60 +76,17 @@ export async function loadCategories(userId: string): Promise<Category[]> {
     created_at: c.created_at,
     updated_at: c.updated_at,
   }));
-}
+});
 
-/**
- * Load all tasks for a user (bounded), joined with category + subtasks.
- * Ownership is enforced by RLS; we additionally filter by user_id.
- * Throws TasksLoadError on read failure.
- */
-export async function loadTasks(userId: string): Promise<Task[]> {
-  const supabase = await createClient();
+type TaskRow = {
+  id: string; user_id: string; category_id: string | null; title: string; description: string | null;
+  status: string; priority: string | null; planned_date: string | null; due_date: string | null;
+  due_time: string | null; estimated_duration_minutes: number | null; completed_at: string | null;
+  created_at: string; updated_at: string;
+};
 
-  const tasksRes = await supabase
-    .from("tasks")
-    .select("id, user_id, category_id, title, description, status, priority, planned_date, due_date, due_time, estimated_duration_minutes, completed_at, created_at, updated_at")
-    .eq("user_id", userId)
-    .order("created_at", { ascending: false })
-    .limit(TASK_LIMIT);
-
-  if (tasksRes.error) throw new TasksLoadError(`Task gagal dimuat: ${tasksRes.error.message}`);
-  const rawTasks = tasksRes.data ?? [];
-  if (rawTasks.length === 0) return [];
-
-  const taskIds = rawTasks.map((t) => t.id);
-  const [categories, subtasksRes] = await Promise.all([
-    loadCategories(userId),
-    supabase
-      .from("subtasks")
-      .select("id, task_id, title, is_completed, sort_order, created_at, updated_at")
-      .in("task_id", taskIds)
-      .order("sort_order", { ascending: true })
-      .order("created_at", { ascending: true }),
-  ]);
-
-  if (subtasksRes.error) throw new TasksLoadError(`Subtask gagal dimuat: ${subtasksRes.error.message}`);
-  const rawSubtasks = subtasksRes.data ?? [];
-
-  const categoryById = new Map<string, TaskCategoryRef>(
-    categories.map((c) => [c.id, { id: c.id, name: c.name, color: c.color, icon: c.icon }]),
-  );
-  const subtasksByTask = new Map<string, Subtask[]>();
-  for (const s of rawSubtasks) {
-    const list = subtasksByTask.get(s.task_id) ?? [];
-    list.push({
-      id: s.id,
-      task_id: s.task_id,
-      title: s.title,
-      is_completed: s.is_completed,
-      sort_order: s.sort_order,
-      created_at: s.created_at,
-      updated_at: s.updated_at,
-    });
-    subtasksByTask.set(s.task_id, list);
-  }
-
-  return rawTasks.map((t) => ({
+function mapTask(t: TaskRow, categoryById: Map<string, TaskCategoryRef>, subtasks: Subtask[]): Task {
+  return {
     id: t.id,
     user_id: t.user_id,
     category_id: t.category_id,
@@ -144,14 +102,87 @@ export async function loadTasks(userId: string): Promise<Task[]> {
     created_at: t.created_at,
     updated_at: t.updated_at,
     category: t.category_id ? categoryById.get(t.category_id) ?? null : null,
-    subtasks: subtasksByTask.get(t.id) ?? [],
-  }));
+    subtasks,
+  };
+}
+
+async function loadSubtasksByTaskIds(taskIds: string[]): Promise<Map<string, Subtask[]>> {
+  if (taskIds.length === 0) return new Map();
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .from("subtasks")
+    .select("id, task_id, title, is_completed, sort_order, created_at, updated_at")
+    .in("task_id", taskIds)
+    .order("sort_order", { ascending: true })
+    .order("created_at", { ascending: true });
+  if (error) throw new TasksLoadError(`Subtask gagal dimuat: ${error.message}`);
+  const byTask = new Map<string, Subtask[]>();
+  for (const s of data ?? []) {
+    const list = byTask.get(s.task_id) ?? [];
+    list.push({
+      id: s.id,
+      task_id: s.task_id,
+      title: s.title,
+      is_completed: s.is_completed,
+      sort_order: s.sort_order,
+      created_at: s.created_at,
+      updated_at: s.updated_at,
+    });
+    byTask.set(s.task_id, list);
+  }
+  return byTask;
+}
+
+/**
+ * Load all tasks for a user (bounded), joined with category + subtasks.
+ * Ownership is enforced by RLS; we additionally filter by user_id.
+ * Throws TasksLoadError on read failure.
+ */
+export async function loadTasks(userId: string): Promise<Task[]> {
+  const supabase = await createClient();
+
+  const [tasksRes, categories] = await Promise.all([
+    supabase
+      .from("tasks")
+      .select("id, user_id, category_id, title, description, status, priority, planned_date, due_date, due_time, estimated_duration_minutes, completed_at, created_at, updated_at")
+      .eq("user_id", userId)
+      .order("created_at", { ascending: false })
+      .limit(TASK_LIMIT),
+    loadCategories(userId),
+  ]);
+
+  if (tasksRes.error) throw new TasksLoadError(`Task gagal dimuat: ${tasksRes.error.message}`);
+  const rawTasks = (tasksRes.data ?? []) as TaskRow[];
+  if (rawTasks.length === 0) return [];
+
+  const subtasksByTask = await loadSubtasksByTaskIds(rawTasks.map((t) => t.id));
+  const categoryById = new Map<string, TaskCategoryRef>(
+    categories.map((c) => [c.id, { id: c.id, name: c.name, color: c.color, icon: c.icon }]),
+  );
+
+  return rawTasks.map((t) => mapTask(t, categoryById, subtasksByTask.get(t.id) ?? []));
 }
 
 /** Load a single task owned by user, with subtasks. Returns null if not found / not owned. Throws TasksLoadError on read error. */
 export async function loadTask(userId: string, taskId: string): Promise<Task | null> {
-  const tasks = await loadTasks(userId);
-  return tasks.find((t) => t.id === taskId) ?? null;
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .from("tasks")
+    .select("id, user_id, category_id, title, description, status, priority, planned_date, due_date, due_time, estimated_duration_minutes, completed_at, created_at, updated_at")
+    .eq("user_id", userId)
+    .eq("id", taskId)
+    .maybeSingle();
+  if (error) throw new TasksLoadError(`Task gagal dimuat: ${error.message}`);
+  if (!data) return null;
+
+  const [categories, subtasksByTask] = await Promise.all([
+    loadCategories(userId),
+    loadSubtasksByTaskIds([taskId]),
+  ]);
+  const categoryById = new Map<string, TaskCategoryRef>(
+    categories.map((c) => [c.id, { id: c.id, name: c.name, color: c.color, icon: c.icon }]),
+  );
+  return mapTask(data as TaskRow, categoryById, subtasksByTask.get(taskId) ?? []);
 }
 
 /** `today` (YYYY-MM-DD) in the user's timezone + the timezone itself. */

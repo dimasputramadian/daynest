@@ -1,11 +1,11 @@
-import "server-only";
+﻿import "server-only";
 
 import type { Metadata } from "next";
-import { UserShell } from "@/components/layout/user-shell";
 import { requireAuth } from "@/lib/auth/session";
 import { TasksClient } from "@/features/tasks/components/TasksClient";
 import { getTodayContext, loadCategories, loadTasks } from "@/features/tasks/data";
 import type { TaskView } from "@/features/tasks/types";
+import { PageEnter } from "@/components/motion/page-enter";
 
 const TITLES: Record<TaskView, string> = {
   all: "Tasks",
@@ -19,7 +19,7 @@ export function tasksViewMetadata(view: TaskView): Metadata {
 }
 
 export async function TasksViewPage({ view }: { view: TaskView }) {
-  const { profile, user } = await requireAuth();
+  const { user } = await requireAuth();
 
   // Server-side initial data (owner-scoped + RLS). All serializable.
   let loadError: string | null = null;
@@ -40,14 +40,10 @@ export async function TasksViewPage({ view }: { view: TaskView }) {
     loadError = error instanceof Error ? error.message : "Task gagal dimuat.";
   }
 
-  return (
-    <UserShell displayName={profile.display_name || "Pengguna"} email={user.email ?? ""} isAdmin={profile.role === "admin"}>
-      {loadError ? (
-        <TasksError message={loadError} />
-      ) : (
-        <TasksClient view={view} tasks={tasks} categories={categories} timezone={ctx.timezone} today={ctx.today} />
-      )}
-    </UserShell>
+  return loadError ? (
+    <TasksError message={loadError} />
+  ) : (
+    <PageEnter immediate><TasksClient view={view} tasks={tasks} categories={categories} timezone={ctx.timezone} today={ctx.today} /></PageEnter>
   );
 }
 
