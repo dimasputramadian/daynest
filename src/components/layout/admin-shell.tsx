@@ -18,6 +18,7 @@ import {
 import { cn } from "@/lib/utils";
 import { ThemeToggle } from "@/components/layout/theme-toggle";
 import { signOutAction } from "@/features/auth/actions/auth-actions";
+import { IconTooltip } from "@/components/ui/icon-tooltip";
 
 const nav = [
   { href: "/admin", label: "Overview", icon: LayoutDashboard },
@@ -55,9 +56,11 @@ export function AdminShell({
     <div className="min-h-screen bg-[#f2f1ea] text-[#292f29] dark:bg-[#1b211c] dark:text-[#eceae0]">
       <header className="sticky top-0 z-30 flex h-14 items-center justify-between border-b border-[#3a453b] bg-[#243128] px-4 text-[#f5f3eb] lg:hidden">
         <div className="flex items-center gap-3">
-          <button type="button" className="inline-flex h-10 w-10 items-center justify-center rounded-md hover:bg-white/10" aria-label="Buka menu" onClick={() => setMobileOpen(true)}>
-            <Menu className="h-5 w-5" />
-          </button>
+          <IconTooltip label="Buka menu navigasi">
+            <button type="button" className="inline-flex h-10 w-10 items-center justify-center rounded-md hover:bg-white/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#b3c4a1]" aria-label="Buka menu navigasi" onClick={() => setMobileOpen(true)}>
+              <Menu className="h-5 w-5" />
+            </button>
+          </IconTooltip>
           <span className="font-serif text-xl tracking-tight">daynest <span className="font-sans text-xs uppercase tracking-[0.14em] text-[#dce3d3]">Admin</span></span>
         </div>
         <ThemeToggle className="text-[#f5f3eb] hover:bg-white/10 hover:text-[#f5f3eb]" />
@@ -69,9 +72,11 @@ export function AdminShell({
           <div className="absolute inset-y-0 left-0 flex w-[280px] flex-col bg-[#243128] p-4 text-[#f5f3eb]">
             <div className="flex items-center justify-between">
               <span className="font-serif text-2xl tracking-tight">daynest</span>
-              <button type="button" className="inline-flex h-10 w-10 items-center justify-center rounded-md hover:bg-white/10" aria-label="Tutup menu" onClick={() => setMobileOpen(false)}>
-                <X className="h-5 w-5" />
-              </button>
+              <IconTooltip label="Tutup menu">
+                <button type="button" className="inline-flex h-10 w-10 items-center justify-center rounded-md hover:bg-white/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#b3c4a1]" aria-label="Tutup menu" onClick={() => setMobileOpen(false)}>
+                  <X className="h-5 w-5" />
+                </button>
+              </IconTooltip>
             </div>
             <p className="mt-1 text-xs uppercase tracking-[0.14em] text-[#dce3d3]">Admin dashboard</p>
             <nav className="mt-8 flex-1 space-y-1" aria-label="Navigasi admin">

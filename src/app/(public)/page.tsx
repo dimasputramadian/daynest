@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import Image from "next/image";
 import { Leaf, ArrowRight, CheckCircle2, Clock, NotebookPen, Wind } from "lucide-react";
 
 export const metadata: Metadata = {
@@ -31,8 +32,18 @@ export default function LandingPage() {
       </header>
 
       <main>
-        <section className="mx-auto grid w-full max-w-6xl gap-10 px-5 pb-16 pt-8 sm:px-8 lg:grid-cols-[1.1fr_0.9fr] lg:items-end lg:pb-24 lg:pt-14">
-          <div className="max-w-2xl">
+        <section className="relative mx-auto grid w-full max-w-6xl gap-10 overflow-hidden rounded-[24px] px-5 pb-16 pt-8 sm:px-8 lg:grid-cols-[1.1fr_0.9fr] lg:items-end lg:pb-24 lg:pt-14">
+          <Image
+            src="/images/landing-hero.jpg"
+            alt=""
+            fill
+            aria-hidden="true"
+            className="object-cover"
+            sizes="(max-width: 1024px) 100vw, 1152px"
+            priority
+          />
+          <div className="absolute inset-0 bg-canvas/70 dark:bg-canvas/80" aria-hidden="true" />
+          <div className="relative z-10 max-w-2xl">
             <p className="text-xs font-semibold uppercase tracking-[0.16em] text-[#5e6e4f] dark:text-[#93a57e]">Mindful productivity</p>
             <h1 className="mt-5 font-serif text-5xl leading-[0.98] tracking-tight text-ink sm:text-6xl lg:text-7xl">
               Plan your day.
@@ -52,7 +63,7 @@ export default function LandingPage() {
             <p className="mt-5 text-sm text-muted-foreground">Gratis. Tanpa skor produktivitas. Data pribadimu tetap milikmu.</p>
           </div>
 
-          <div className="relative mx-auto w-full max-w-lg lg:mx-0 lg:justify-self-end">
+          <div className="relative z-10 mx-auto w-full max-w-lg lg:mx-0 lg:justify-self-end">
             <div className="absolute -left-4 top-8 h-24 w-24 rounded-full bg-[#e6d5a9]/50 blur-2xl dark:bg-[#8b9d77]/10" aria-hidden="true" />
             <div className="relative rounded-[24px] border border-border bg-surface p-8 shadow-[0_1px_0_rgba(41,47,41,0.04)]">
               <div className="flex items-center justify-between text-sm text-muted-foreground">

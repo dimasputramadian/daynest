@@ -23,6 +23,7 @@ import {
 import { cn } from "@/lib/utils";
 import { ThemeToggle } from "@/components/layout/theme-toggle";
 import { signOutAction } from "@/features/auth/actions/auth-actions";
+import { IconTooltip } from "@/components/ui/icon-tooltip";
 
 type NavItem = { href: string; label: string; icon: React.ComponentType<{ className?: string }>; secondary?: boolean; adminOnly?: boolean };
 
@@ -73,14 +74,16 @@ export function UserShell({
     <div className="min-h-screen bg-canvas text-ink">
       <header className="sticky top-0 z-30 flex h-14 items-center justify-between border-b border-border bg-canvas/95 px-4 backdrop-blur-sm lg:hidden">
         <div className="flex items-center gap-3">
-          <button
-            type="button"
-            className="inline-flex h-10 w-10 items-center justify-center rounded-md text-muted-foreground hover:bg-muted hover:text-ink"
-            aria-label="Buka menu"
-            onClick={() => setMobileOpen(true)}
-          >
-            <Menu className="h-5 w-5" />
-          </button>
+          <IconTooltip label="Buka menu navigasi">
+            <button
+              type="button"
+              className="inline-flex h-10 w-10 items-center justify-center rounded-md text-muted-foreground hover:bg-muted hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              aria-label="Buka menu navigasi"
+              onClick={() => setMobileOpen(true)}
+            >
+              <Menu className="h-5 w-5" />
+            </button>
+          </IconTooltip>
           <Link href="/today" className="font-serif text-xl tracking-tight text-[#354839] dark:text-[#b3c4a1]">
             daynest
           </Link>
@@ -97,9 +100,11 @@ export function UserShell({
           <div className="absolute inset-y-0 left-0 flex w-[280px] flex-col border-r border-border bg-surface p-4">
             <div className="flex items-center justify-between">
               <span className="font-serif text-2xl tracking-tight text-[#354839] dark:text-[#b3c4a1]">daynest</span>
-              <button type="button" className="inline-flex h-10 w-10 items-center justify-center rounded-md text-muted-foreground hover:bg-muted" aria-label="Tutup menu" onClick={() => setMobileOpen(false)}>
-                <X className="h-5 w-5" />
-              </button>
+              <IconTooltip label="Tutup menu">
+                <button type="button" className="inline-flex h-10 w-10 items-center justify-center rounded-md text-muted-foreground hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring" aria-label="Tutup menu" onClick={() => setMobileOpen(false)}>
+                  <X className="h-5 w-5" />
+                </button>
+              </IconTooltip>
             </div>
             <nav className="mt-8 flex-1 space-y-1" aria-label="Navigasi utama">
               {navItems.map((item) => (
@@ -131,16 +136,20 @@ export function UserShell({
               </Link>
             )}
             {!collapsed ? (
-              <button type="button" onClick={() => setCollapsed(true)} aria-label="Ciutkan sidebar" className="inline-flex h-9 w-9 items-center justify-center rounded-md text-muted-foreground hover:bg-muted hover:text-ink">
-                <ChevronLeft className="h-4 w-4" />
-              </button>
+              <IconTooltip label="Ciutkan sidebar" side="bottom">
+                <button type="button" onClick={() => setCollapsed(true)} aria-label="Ciutkan sidebar" aria-expanded={!collapsed} className="inline-flex h-9 w-9 items-center justify-center rounded-md text-muted-foreground hover:bg-muted hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+                  <ChevronLeft className="h-4 w-4" />
+                </button>
+              </IconTooltip>
             ) : null}
           </div>
           {collapsed ? (
             <div className="flex justify-center py-2">
-              <button type="button" onClick={() => setCollapsed(false)} aria-label="Buka sidebar" className="inline-flex h-9 w-9 items-center justify-center rounded-md text-muted-foreground hover:bg-muted hover:text-ink">
-                <ChevronRight className="h-4 w-4" />
-              </button>
+              <IconTooltip label="Buka sidebar" side="bottom">
+                <button type="button" onClick={() => setCollapsed(false)} aria-label="Buka sidebar" aria-expanded={!collapsed} className="inline-flex h-9 w-9 items-center justify-center rounded-md text-muted-foreground hover:bg-muted hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+                  <ChevronRight className="h-4 w-4" />
+                </button>
+              </IconTooltip>
             </div>
           ) : null}
 
@@ -174,10 +183,12 @@ export function UserShell({
               </div>
             )}
             <form action={signOutAction} className={collapsed ? "" : "mt-1 px-2"}>
-              <button type="submit" className={cn("inline-flex items-center gap-2 rounded-md text-sm text-muted-foreground hover:text-ink", collapsed ? "h-9 w-9 justify-center hover:bg-muted" : "px-1 py-1")} title="Keluar">
-                <LogOut className="h-4 w-4" />
-                {!collapsed ? <span>Keluar</span> : <span className="sr-only">Keluar</span>}
-              </button>
+              <IconTooltip label="Keluar dari akun">
+                <button type="submit" className={cn("inline-flex items-center gap-2 rounded-md text-sm text-muted-foreground hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring", collapsed ? "h-9 w-9 justify-center hover:bg-muted" : "px-1 py-1")} aria-label="Keluar dari akun" title="Keluar dari akun">
+                  <LogOut className="h-4 w-4" />
+                  {!collapsed ? <span>Keluar</span> : <span className="sr-only">Keluar</span>}
+                </button>
+              </IconTooltip>
             </form>
           </div>
         </aside>
@@ -239,16 +250,18 @@ function UserMenuButton({ displayName, email, isAdmin }: { displayName: string; 
   const [open, setOpen] = React.useState(false);
   return (
     <div className="relative">
-      <button
-        type="button"
-        onClick={() => setOpen((v) => !v)}
-        className="flex h-9 w-9 items-center justify-center rounded-full bg-[#dce3d3] text-sm font-medium text-[#354839] dark:bg-[#3a4a3c] dark:text-[#dce3d3]"
-        aria-label="Menu akun"
-        aria-haspopup="menu"
-        aria-expanded={open}
-      >
-        {displayName.charAt(0).toUpperCase()}
-      </button>
+      <IconTooltip label={open ? "Tutup menu akun" : "Buka menu akun"}>
+        <button
+          type="button"
+          onClick={() => setOpen((v) => !v)}
+          className="flex h-9 w-9 items-center justify-center rounded-full bg-[#dce3d3] text-sm font-medium text-[#354839] dark:bg-[#3a4a3c] dark:text-[#dce3d3] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          aria-label={open ? "Tutup menu akun" : "Buka menu akun"}
+          aria-haspopup="menu"
+          aria-expanded={open}
+        >
+          {displayName.charAt(0).toUpperCase()}
+        </button>
+      </IconTooltip>
       {open ? (
         <>
           <button className="fixed inset-0 z-10" aria-label="Tutup menu akun" onClick={() => setOpen(false)} />

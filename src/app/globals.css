@@ -118,11 +118,73 @@ h1, h2, h3, .font-serif {
   font-variant-numeric: tabular-nums lining-nums;
 }
 
+/* ----------------------------------------------------------------------- */
+/* Phase 3 priority tokens (docs/DESIGN.md §4.5). Soft quadrant colors.    */
+/* Never color-only: P1-P4 codes + labels are always rendered.             */
+/* ----------------------------------------------------------------------- */
+:root {
+  --p-P1-fg: #8f4632; --p-P1-bg: #f3e2da; --p-P1-border: #e3c0af;
+  --p-P2-fg: #4f6b4f; --p-P2-bg: #e4eadf; --p-P2-border: #c7d4bc;
+  --p-P3-fg: #7c5f28; --p-P3-bg: #f4ead3; --p-P3-border: #e2d0a8;
+  --p-P4-fg: #5d675d; --p-P4-bg: #e9ece7; --p-P4-border: #cbd2c8;
+  --p-unp-fg: #667065; --p-unp-bg: transparent; --p-unp-border: #8c8878;
+}
+.dark {
+  --p-P1-fg: #e7a98f; --p-P1-bg: #3a2a24; --p-P1-border: #5e3b30;
+  --p-P2-fg: #b4c9a5; --p-P2-bg: #2a362b; --p-P2-border: #455a46;
+  --p-P3-fg: #e4c98c; --p-P3-bg: #3a3322; --p-P3-border: #5e5230;
+  --p-P4-fg: #b2bab0; --p-P4-bg: #303631; --p-P4-border: #4a554b;
+  --p-unp-fg: #a6b0a3; --p-unp-bg: transparent; --p-unp-border: #5e6a5f;
+}
+
+/* ----------------------------------------------------------------------- */
+/* Motion preferences.                                                     */
+/* System prefers-reduced-motion, plus explicit user setting override.     */
+/* ----------------------------------------------------------------------- */
 @media (prefers-reduced-motion: reduce) {
-  *, *::before, *::after {
+  html:not(.motion-full) *,
+  html:not(.motion-full) *::before,
+  html:not(.motion-full) *::after {
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;
   }
+}
+
+html.reduce-motion,
+html.reduce-motion *,
+html.reduce-motion *::before,
+html.reduce-motion *::after {
+  animation-duration: 0.01ms !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 0.01ms !important;
+  scroll-behavior: auto !important;
+}
+
+/* Dialog transitions (Radix data-state). Reduced-motion rules above neutralize these. */
+@keyframes dn-dialog-overlay-in { from { opacity: 0; } to { opacity: 1; } }
+@keyframes dn-dialog-overlay-out { from { opacity: 1; } to { opacity: 0; } }
+@keyframes dn-dialog-in {
+  from { opacity: 0; transform: translate(-50%, -48%) scale(0.98); }
+  to { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+}
+@keyframes dn-dialog-out {
+  from { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+  to { opacity: 0; transform: translate(-50%, -48%) scale(0.98); }
+}
+.animate-dn-dialog-overlay-in { animation: dn-dialog-overlay-in 0.18s ease-out; }
+.animate-dn-dialog-overlay-out { animation: dn-dialog-overlay-out 0.14s ease-in; }
+.animate-dn-dialog-in { animation: dn-dialog-in 0.2s cubic-bezier(0.16, 1, 0.3, 1); }
+.animate-dn-dialog-out { animation: dn-dialog-out 0.14s ease-in; }
+/* Hide default browser scrollbar while keeping scrolling functionality.
+   Applied to scrollable sidebar regions; works in light and dark mode. */
+.no-scrollbar {
+  scrollbar-width: none;          /* Firefox */
+  -ms-overflow-style: none;       /* legacy Edge */
+}
+.no-scrollbar::-webkit-scrollbar {
+  display: none;                  /* Chrome, Safari, Opera */
+  width: 0;
+  height: 0;
 }
