@@ -1,9 +1,23 @@
-import { PublicPlaceholder } from "@/components/layout/placeholders";
+import type { Metadata } from "next";
 import Image from "next/image";
 
+import { BreathingExercise } from "@/features/breathing/components/BreathingExercise";
+
+export const metadata: Metadata = {
+  title: "Breathe",
+  description:
+    "Latihan pernapasan sederhana dan menenangkan di Daynest. Tarik napas, tahan sebentar jika nyaman, hembuskan perlahan. Bukan pengganti bantuan profesional.",
+};
+
+/**
+ * /breathe — Phase 6 Breathing Exercise. Public (guest + authenticated).
+ * Immersive shell (no app sidebar/bottom nav, no double shell). LCP-safe:
+ * optimized breathe-cover.webp with `priority`; no opacity-0 on content;
+ * orb is CSS/SVG + transform-only, never blocks first paint.
+ */
 export default function Page() {
   return (
-    <div className="relative min-h-screen overflow-hidden bg-canvas text-ink">
+    <div className="relative min-h-dvh w-full overflow-hidden bg-canvas text-ink">
       <Image
         src="/images/breathe-cover.webp"
         alt=""
@@ -13,9 +27,10 @@ export default function Page() {
         sizes="100vw"
         priority
       />
-      <div className="absolute inset-0 bg-canvas/70 dark:bg-canvas/80" aria-hidden="true" />
-      <div className="relative z-10 flex min-h-screen flex-col items-center justify-center gap-6 px-4">
-        <PublicPlaceholder title="Breathe" description="Latihan napas publik akan tersedia di Phase 6. Daynest bukan pengganti bantuan profesional." />
+      {/* soft warm-paper/moss wash over the photo for readable, calm content */}
+      <div className="absolute inset-0 bg-canvas/75 dark:bg-canvas/85" aria-hidden="true" />
+      <div className="relative z-10 min-h-dvh">
+        <BreathingExercise />
       </div>
     </div>
   );
