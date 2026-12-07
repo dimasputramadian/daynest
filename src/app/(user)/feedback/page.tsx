@@ -19,6 +19,7 @@ export default async function Page() {
         <p className="text-xs font-semibold uppercase tracking-[0.14em] text-[#5e6e4f] dark:text-[#93a57e]">Feedback</p>
         <h1 className="mt-1 font-serif text-3xl tracking-tight text-ink sm:text-4xl">Kirim masukan</h1>
         <p className="mt-2 text-sm text-muted-foreground">Laporan bug, saran fitur, kritik, dan masukan. Tanpa tekanan; admin membaca feedback yang kamu kirim. Tidak ada AI.</p>
+        <p className="mt-1 max-w-2xl text-xs text-muted-foreground">Ceritakan apa yang kurang jelas atau bisa lebih baik. Kamu juga bisa melihat konfirmasi dan status riwayat yang kamu kirim.</p>
       </PageEnter>
 
       <div className="mt-5"><FeedbackForm /></div>

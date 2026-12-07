@@ -13,6 +13,7 @@ export function SectionError({ title, message }: { title: string; message?: stri
     <div className="rounded-xl border border-[#A8433A]/30 bg-[#FBEAE7] p-4 text-[#A8433A] dark:border-[#E5A096]/30 dark:bg-[#3A2624] dark:text-[#E5A096]" role="alert">
       <p className="text-sm font-medium">{title}</p>
       <p className="mt-1 text-xs opacity-90">Gagal dimuat — ini <span className="font-medium">bukan</span> data kosong. {message ?? ""}</p>
+      <a href="" className="mt-2 inline-flex min-h-[40px] items-center rounded-lg border border-current px-3 py-2 text-xs font-medium underline-offset-2 hover:underline">Coba lagi</a>
     </div>
   );
 }

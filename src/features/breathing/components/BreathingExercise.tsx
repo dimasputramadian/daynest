@@ -35,6 +35,7 @@ import { useBreathingSession } from "@/features/breathing/use-breathing-session"
 import { usePrefersReducedMotion } from "@/features/breathing/use-prefers-reduced-motion";
 import { BreathingOrb } from "@/features/breathing/components/BreathingOrb";
 import { trackEvent } from "@/features/analytics/track";
+import { FeatureIntro } from "@/components/layout/feature-intro";
 
 const SAFETY_COPY =
   "Berhenti jika merasa pusing, sesak, atau tidak nyaman. Jangan lakukan latihan ini saat mengemudi atau melakukan aktivitas yang membutuhkan perhatian penuh. Daynest bukan pengganti bantuan profesional.";
@@ -187,6 +188,11 @@ function BreathingExerciseInner() {
 
       <PageEnter immediate className="flex min-h-0 flex-1 flex-col">
         <main className="mx-auto flex w-full max-w-3xl flex-1 flex-col items-center justify-center gap-3 px-4 pb-4 pt-2 sm:px-6">
+          {!completed ? (
+            <FeatureIntro className="mx-auto max-w-md text-center">
+              Ruang tenang untuk menarik napas. Latihan singkat membantu meredamkan, tanpa harus memaksa diri; kamu bisa berhenti kapan saja.
+            </FeatureIntro>
+          ) : null}
           {completed ? (
             <CompletionView
               onRepeat={() => session.restart(technique, durationMinutes)}

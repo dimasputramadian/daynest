@@ -98,6 +98,9 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
         <p className="mt-2 max-w-2xl text-sm text-muted-foreground">
           Ringkasan data aktualmu. Bukan skor produktivitas, tanpa perbandingan dengan orang lain, tanpa penilaian. Beristirahat juga bagian dari proses.
         </p>
+        <p className="mt-1 max-w-2xl text-xs text-muted-foreground">
+          Lihat apa yang berjalan, pilih satu perbaikan kecil, dan beri ruang untuk hari berikutnya. Kamu tidak harus menyelesaikan semua.
+        </p>
       </PageEnter>
 
       <div className="mt-5">
@@ -205,6 +208,7 @@ function SectionError({ title, message, inline }: { title: string; message?: str
     <div className={`rounded-xl border border-[#A8433A]/30 bg-[#FBEAE7] text-[#A8433A] dark:border-[#E5A096]/30 dark:bg-[#3A2624] dark:text-[#E5A096] ${inline ? "p-3" : "mt-4 p-4"}`} role="alert">
       <p className="text-sm font-medium">{title}</p>
       <p className="mt-1 text-xs opacity-90">Gagal dimuat — ini <span className="font-medium">bukan</span> data kosong. {message ?? ""}</p>
+      {!inline ? <a href="" className="mt-2 inline-flex min-h-[40px] items-center rounded-lg border border-current px-3 py-2 text-xs font-medium hover:underline">Coba lagi</a> : null}
     </div>
   );
 }

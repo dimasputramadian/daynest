@@ -35,6 +35,7 @@ export default async function Page() {
           <p className="text-xs font-semibold uppercase tracking-[0.14em] text-[#5e6e4f] dark:text-[#93a57e]">System</p>
           <h1 className="mt-1 font-serif text-3xl tracking-tight text-ink">System Monitoring</h1>
           <p className="mt-2 text-sm text-muted-foreground">Hanya informasi yang benar-benar tersedia. Tidak ada credential, connection string, env, stack trace, atau uptime/error-rate palsu.</p>
+          <p className="mt-1 max-w-2xl text-xs text-muted-foreground">Cek koneksi, versi, dan komponen. Bila data tidak ada, tampilkan &ldquo;belum tersedia&rdquo;, bukan nol.</p>
         </PageEnter>
 
         <div className="mt-5 grid grid-cols-2 gap-3 sm:grid-cols-3">

@@ -126,7 +126,7 @@ function AddCategory({ disabled }: { disabled: boolean }) {
     <form onSubmit={onAdd} className="mt-3 grid gap-2 border-t border-border pt-3" noValidate>
       <div className="flex items-center gap-2">
         <Input placeholder="Nama kategori baru" aria-label="Nama kategori baru" aria-invalid={Boolean(errors.name)} disabled={disabled || isPending} {...register("name")} />
-        <Button type="submit" variant="secondary" disabled={disabled || isPending}><Plus className="h-4 w-4" /></Button>
+        <IconTooltip label="Tambah kategori"><Button type="submit" variant="secondary" disabled={disabled || isPending} aria-label="Tambah kategori"><Plus className="h-4 w-4" /></Button></IconTooltip>
       </div>
       {errors.name ? <p className="text-xs text-danger">{errors.name.message}</p> : null}
       <ColorPicker name="color" register={register} />

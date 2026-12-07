@@ -193,6 +193,13 @@ function FocusShellInner({
       <main className="mx-auto flex max-w-3xl flex-col items-center px-4 pb-28 pt-8 sm:px-6">
         {/* session label */}
         <p className="text-xs font-semibold uppercase tracking-[0.16em] text-[#5e6e4f] dark:text-[#93a57e]">{sessionLabel}</p>
+        <p className="mx-auto mt-1 max-w-lg text-center text-xs text-muted-foreground">
+          {timer.mode === "pomodoro"
+            ? "Satu pekerjaan, interval fokus ringan. Istirahat juga bagian proses."
+            : timer.mode === "custom"
+              ? "Atur durasi yang nyaman untuk kamu. Berhenti kapan saja tanpa penalti."
+              : "Ukur waktu berjalan tanpa batas. Stop menyimpan durasi, bukan penilaian."}
+        </p>
 
         {!restored ? <p className="mt-2 text-xs text-muted-foreground" role="status">Memulihkan sesi...</p> : null}
 
@@ -279,9 +286,9 @@ function FocusShellInner({
             ) : null}
             {isRunning ? <Button variant="secondary" onClick={timer.pause} className="min-h-[48px]"><Pause className="h-4 w-4" /> Pause</Button> : null}
             {isPaused ? <Button onClick={timer.resume} className="min-h-[48px]"><Play className="h-4 w-4" /> Resume</Button> : null}
-            {isActive ? <Button variant="outline" onClick={timer.stop} className="min-h-[48px]"><Square className="h-4 w-4" /> Stop</Button> : null}
-            {!isStopwatch && isActive ? <Button variant="outline" onClick={timer.skip} className="min-h-[48px]"><SkipForward className="h-4 w-4" /> Skip</Button> : null}
-            <Button variant="outline" onClick={timer.reset} className="min-h-[48px]"><RotateCcw className="h-4 w-4" /> Reset</Button>
+            {isActive ? <Button variant="outline" onClick={() => { timer.stop(); toast.info("Sesi dihentikan. Kamu bisa mulai lagi kapan saja."); }} className="min-h-[48px]"><Square className="h-4 w-4" /> Stop</Button> : null}
+            {!isStopwatch && isActive ? <Button variant="outline" onClick={() => { timer.skip(); toast.info("Sesi dilewati."); }} className="min-h-[48px]"><SkipForward className="h-4 w-4" /> Skip</Button> : null}
+            <Button variant="outline" onClick={() => { timer.reset(); toast.info("Timer diatur ulang."); }} className="min-h-[48px]"><RotateCcw className="h-4 w-4" /> Reset</Button>
           </div>
         </div>
       </main>

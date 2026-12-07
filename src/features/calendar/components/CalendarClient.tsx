@@ -59,6 +59,9 @@ export function CalendarClient({
           <p className="mt-2 text-sm text-muted-foreground">
             Tanggal rencana <span className="font-medium">dot</span>; deadline <span className="font-medium">cincin</span>. Warna kategori + nama. Zona {timezone}.
           </p>
+          <p className="mt-2 max-w-2xl text-sm leading-6 text-muted-foreground">
+            Lihat rencana dan batas waktu dalam satu tempat. Jadwalkan ulang dengan mudah agar hari terasa lebih realistis.
+          </p>
         </div>
         <div className="flex flex-wrap gap-2">
           <Button variant="outline" onClick={() => setAddOpen(true)}><Plus className="h-4 w-4" /> Tambah task</Button>

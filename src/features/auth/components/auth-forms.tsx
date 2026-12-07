@@ -6,6 +6,7 @@ import { useActionState } from "react";
 import { useFormStatus } from "react-dom";
 import { Eye, EyeOff } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { IconTooltip } from "@/components/ui/icon-tooltip";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -63,14 +64,16 @@ export function LoginForm({ nextPath }: { nextPath: string }) {
         </div>
         <div className="relative">
           <Input id="password" name="password" type={showPassword ? "text" : "password"} autoComplete="current-password" required aria-invalid={!!state.fieldErrors?.password} className="pr-11" />
-          <button
-            type="button"
-            onClick={() => setShowPassword((v) => !v)}
-            className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-ink"
-            aria-label={showPassword ? "Sembunyikan password" : "Tampilkan password"}
-          >
-            {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
-          </button>
+          <IconTooltip label={showPassword ? "Sembunyikan password" : "Tampilkan password"}>
+            <button
+              type="button"
+              onClick={() => setShowPassword((v) => !v)}
+              className="absolute right-1 top-1/2 inline-flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-md text-muted-foreground hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              aria-label={showPassword ? "Sembunyikan password" : "Tampilkan password"}
+            >
+              {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+            </button>
+          </IconTooltip>
         </div>
         <FieldError message={state.fieldErrors?.password?.[0]} />
       </div>
@@ -100,14 +103,16 @@ export function RegisterForm() {
         <Label htmlFor="password">Password</Label>
         <div className="relative">
           <Input id="password" name="password" type={showPassword ? "text" : "password"} autoComplete="new-password" required aria-invalid={!!state.fieldErrors?.password} className="pr-11" />
-          <button
-            type="button"
-            onClick={() => setShowPassword((v) => !v)}
-            className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-ink"
-            aria-label={showPassword ? "Sembunyikan password" : "Tampilkan password"}
-          >
-            {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
-          </button>
+          <IconTooltip label={showPassword ? "Sembunyikan password" : "Tampilkan password"}>
+            <button
+              type="button"
+              onClick={() => setShowPassword((v) => !v)}
+              className="absolute right-1 top-1/2 inline-flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-md text-muted-foreground hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              aria-label={showPassword ? "Sembunyikan password" : "Tampilkan password"}
+            >
+              {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+            </button>
+          </IconTooltip>
         </div>
         <p className="text-xs leading-5 text-muted-foreground">Minimal 8 karakter, mengandung huruf dan angka.</p>
         <FieldError message={state.fieldErrors?.password?.[0]} />

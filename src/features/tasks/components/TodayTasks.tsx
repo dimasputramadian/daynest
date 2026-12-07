@@ -40,7 +40,7 @@ export function TodayTasks({
   const toggle = (task: Task) => {
     startTransition(async () => {
       const res = await setTaskStatus({ id: task.id, status: task.status === "completed" ? "pending" : "completed" });
-      if (res.status === "error") toast.error(res.message);
+      if (res.status === "error") toast.error(res.message); else toast.success(res.message);
     });
   };
 

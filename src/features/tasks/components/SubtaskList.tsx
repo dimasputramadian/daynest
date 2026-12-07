@@ -108,17 +108,14 @@ function SubtaskRow({
     startTransition(async () => {
       const res = await updateSubtask({ id: subtask.id, title: values.title });
       if (res.status === "error") toast.error(res.message);
-      else {
-        setEditing(false);
-        reset({ title: values.title });
-      }
+      else { setEditing(false); reset({ title: values.title }); toast.success("Subtask disimpan."); }
     });
   });
 
   const onDelete = () => {
     startTransition(async () => {
       const res = await deleteSubtask({ id: subtask.id });
-      if (res.status === "error") toast.error(res.message);
+      if (res.status === "error") toast.error(res.message); else toast.success("Subtask dihapus.");
     });
   };
 
@@ -171,7 +168,7 @@ function AddSubtask({ taskId, disabled }: { taskId: string; disabled: boolean })
     startTransition(async () => {
       const res = await createSubtask({ task_id: taskId, title: values.title });
       if (res.status === "error") toast.error(res.message);
-      else reset({ title: "" });
+      else { reset({ title: "" }); toast.success("Subtask ditambahkan."); }
     });
   });
 

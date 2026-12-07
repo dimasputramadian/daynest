@@ -38,6 +38,7 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
           <p className="mt-2 max-w-2xl text-sm text-muted-foreground">
             Monitoring operasional agregat. <span className="font-medium">Bukan</span> pengawasan data pribadi: tidak ada isi task, jurnal, Brain Dump, atau riwayat fokus individual.
           </p>
+          <p className="mt-1 max-w-2xl text-xs text-muted-foreground">Pahami ritme penggunaan dan hal yang perlu perhatian. Pilih periode, lalu putuskan langkah operasional berikutnya.</p>
         </PageEnter>
 
         <div className="mt-5"><AdminPeriodNav basePath="/admin" period={period} /></div>

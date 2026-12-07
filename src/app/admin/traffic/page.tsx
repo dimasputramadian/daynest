@@ -33,6 +33,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
           <p className="text-xs font-semibold uppercase tracking-[0.14em] text-[#5e6e4f] dark:text-[#93a57e]">Traffic</p>
           <h1 className="mt-1 font-serif text-3xl tracking-tight text-ink">Traffic analytics</h1>
           <p className="mt-2 text-sm text-muted-foreground">Analytics internal agregat. Page views ≠ pengguna unik; guest dipisah; route disanitasi (tanpa query sensitif).</p>
+          <p className="mt-1 max-w-2xl text-xs text-muted-foreground">Lihat pola kunjungan untuk mengenali halaman yang berguna. Angka ini bukan konten pengguna.</p>
         </PageEnter>
         <div className="mt-5"><AdminPeriodNav basePath="/admin/traffic" period={period} /></div>
         <p className="mt-2 text-xs text-muted-foreground">{ADMIN_PERIOD_LABEL[period]} · {range.startLocal} s.d. {range.endLocal} · {tz}</p>

@@ -133,6 +133,14 @@ export function JournalEditor({
     } finally { savingRef.current = false; }
   }
 
+  // Manual save = explicit toast closure; autosave stays inline-only. Only on server-confirmed result.
+  async function manualSave(): Promise<void> {
+    if (savingRef.current || content.trim() === "") return; // no duplicate; empty not saved
+    const ok = await saveNow();
+    if (ok) toast.success(isBrainDump ? "Brain Dump berhasil disimpan." : "Jurnal berhasil disimpan.");
+    else toast.error("Belum berhasil disimpan. Coba lagi.");
+  }
+
   // save on blur + close
   async function onBlurSave() { if (autoSave) await saveNow(); }
 
@@ -210,7 +218,7 @@ export function JournalEditor({
               <SaveStatus status={status} savedAt={savedAt} />
               {!isBrainDump ? <button type="button" onClick={() => setShowPrompts((v) => !v)} className="inline-flex h-9 items-center gap-1 rounded-md px-2 text-xs text-muted-foreground hover:bg-muted hover:text-ink" aria-expanded={showPrompts}><Sparkles className="h-4 w-4" /> <span className="hidden sm:inline">Pertanyaan</span></button> : null}
               <IconTooltip label="Masuk mode fokus menulis"><button type="button" onClick={() => setFocusMode(true)} className="inline-flex h-9 w-9 items-center justify-center rounded-md text-muted-foreground hover:bg-muted hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring" aria-label="Masuk mode fokus menulis"><Maximize2 className="h-4 w-4" /></button></IconTooltip>
-              <Button size="sm" onClick={() => void saveNow()} disabled={!canSave || status === "saving"}><Save className="h-4 w-4" /> Simpan</Button>
+              <Button size="sm" onClick={() => void manualSave()} disabled={!canSave || status === "saving"}><Save className="h-4 w-4" /> Simpan</Button>
               {id ? <IconTooltip label="Hapus entri"><button type="button" onClick={() => setConfirmDelete(true)} className="inline-flex h-9 w-9 items-center justify-center rounded-md text-muted-foreground hover:bg-muted hover:text-danger focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring" aria-label="Hapus entri"><Trash2 className="h-4 w-4" /></button></IconTooltip> : null}
             </div>
           </motion.header>
@@ -218,12 +226,23 @@ export function JournalEditor({
           <div key="focus" className="mb-4 flex items-center justify-between gap-2">
             <SaveStatus status={status} savedAt={savedAt} />
             <div className="flex items-center gap-1.5">
-              <Button size="sm" onClick={() => void saveNow()} disabled={!canSave || status === "saving"}><Save className="h-4 w-4" /> Simpan</Button>
+              <Button size="sm" onClick={() => void manualSave()} disabled={!canSave || status === "saving"}><Save className="h-4 w-4" /> Simpan</Button>
               <IconTooltip label="Keluar mode fokus menulis"><button type="button" onClick={() => setFocusMode(false)} className="inline-flex h-9 w-9 items-center justify-center rounded-md text-muted-foreground hover:bg-muted hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring" aria-label="Keluar mode fokus menulis"><Minimize2 className="h-4 w-4" /></button></IconTooltip>
             </div>
           </div>
         )}
       </AnimatePresence>
+
+      {/* short contextual guidance per type; calm, no pressure */}
+      <p className="mb-3 max-w-2xl text-sm leading-6 text-muted-foreground">
+        {mode === "brain_dump"
+          ? "Tuliskan apa pun yang sedang memenuhi pikiran. Tidak harus rapi. Nanti kamu bisa memilih sebagian menjadi task kalau perlu."
+          : entryType === "morning_reflection"
+            ? "Suasana pagi yang tenang. Catat satu hal penting dan bagaimana kamu ingin menjalani hari, tanpa harus menyelesaikan semua."
+            : entryType === "evening_reflection"
+              ? "Akhiri hari dengan lembut. Apa yang berhasil, apa yang dilepaskan, dan apa yang menenangkan untuk besok."
+              : "Ruang pribadi untuk mencatat pikiran. Tidak ada jawaban benar; tulis saja."}
+      </p>
 
       {conflict ? (
         <div role="alert" className="mb-3 rounded-xl border border-danger/30 bg-danger/5 px-4 py-3 text-sm text-danger">Jurnal ini diubah di tempat lain. <button className="font-medium underline" onClick={() => router.refresh()}>Muat ulang</button> untuk melanjutkan. Tulisanmu dipertahankan di editor.</div>
@@ -330,7 +349,7 @@ export function JournalEditor({
 }
 
 function SaveStatus({ status, savedAt }: { status: JournalSaveStatus; savedAt: string | null }) {
-  const map: Record<JournalSaveStatus, string> = { idle: "Belum disimpan", dirty: "Belum tersimpan", saving: "Menyimpan…", saved: "Tersimpan", error: "Tidak dapat menyimpan", offline: "Offline" };
+  const map: Record<JournalSaveStatus, string> = { idle: "Belum disimpan", dirty: "Belum tersimpan", saving: "Menyimpan...", saved: "Tersimpan", error: "Gagal menyimpan", offline: "Gagal menyimpan" };
   return <span aria-live="polite" aria-atomic="true" className={cn("rounded-full border border-border px-2.5 py-1 text-[11px]", status === "error" || status === "offline" ? "text-danger" : "text-muted-foreground")}>{map[status]}{status === "saved" && savedAt ? ` · ${new Date(savedAt).toLocaleTimeString("id-ID", { hour: "2-digit", minute: "2-digit" })}` : ""}</span>;
 }
 

@@ -169,6 +169,9 @@ export function TasksClient({
             {today ? <>Hari ini <span className="tabular-nums">{formatDateOnly(today)}</span> · </> : null}
             Zona waktu <span className="font-medium text-ink">{timezone}</span>
           </p>
+          <p className="mt-2 max-w-2xl text-sm leading-6 text-muted-foreground">
+            Kumpulkan semua tugas, pilih prioritas, dan tandai satu hal yang sudah selesai. Satu langkah kecil juga berarti.
+          </p>
         </div>
         <div className="flex flex-wrap gap-2">
           <Button variant="outline" onClick={() => setShowCategories((v) => !v)} aria-expanded={showCategories}>

@@ -215,7 +215,7 @@ export function EisenhowerMatrix({
           <h1 className="mt-3 font-serif text-4xl tracking-tight text-ink sm:text-5xl">Matrix Prioritas</h1>
           <p className="mt-2 max-w-2xl text-sm text-muted-foreground">
             Susun task berdasarkan dua pertanyaan: penting? mendesak? Seret task antar-kuadran, atau gunakan menu
-            <span className="font-medium"> Pindahkan ke…</span>. Deadline tidak otomatis menentukan prioritas; overdue tidak otomatis menjadi P1.
+            <span className="font-medium"> Pindahkan ke…</span>. Deadline tidak otomatis menentukan prioritas; overdue tidak otomatis menjadi P1. Bantu memilih hal yang penting dulu tanpa membebani.
           </p>
         </div>
         <div className="flex flex-wrap gap-2">
