@@ -3,6 +3,9 @@ import { z } from "zod";
 export const THEME_VALUES = ["system", "light", "dark"] as const;
 export const REDUCED_MOTION_VALUES = ["system", "on", "off"] as const;
 
+/** `HH:mm`, 24-hour local wall-clock reminder time. */
+export const REMINDER_TIME_RE = /^([01]\d|2[0-3]):([0-5]\d)$/;
+
 export type ThemeValue = (typeof THEME_VALUES)[number];
 export type ReducedMotionValue = (typeof REDUCED_MOTION_VALUES)[number];
 
@@ -53,6 +56,14 @@ export const preferencesSchema = z.object({
     .min(0, "Volume minimal 0.")
     .max(1, "Volume maksimal 100%."),
   reducedMotion: z.enum(REDUCED_MOTION_VALUES),
+  // ---- Daynest v1.1 push notifications ----
+  pushDeadlineReminders: z.boolean().default(false),
+  pushDailyPlanning: z.boolean().default(false),
+  dailyPlanningReminderTime: z
+    .string()
+    .trim()
+    .regex(REMINDER_TIME_RE, "Jam pengingat tidak valid.")
+    .default("08:00"),
 });
 
 export const changePasswordSchema = z

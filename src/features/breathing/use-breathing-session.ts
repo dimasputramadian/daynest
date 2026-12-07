@@ -2,6 +2,13 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
+  BREATHING_AMBIENCE_DEFAULT_VOLUME,
+  BreathingAmbience,
+  clampVolume,
+  readStoredPrefs,
+  writeStoredPrefs,
+} from "@/lib/audio/breathing-ambience";
+import {
   activeElapsedMs,
   applyExpiry,
   currentPhase,
@@ -56,6 +63,12 @@ export interface BreathingSessionApi {
   reset: () => void;
   stop: () => void;
   restart: (technique: BreathingTechnique, durationMinutes: DurationMinutes) => void;
+  /** Nature ambience volume 0..1 (persisted per device). */
+  audioVolume: number;
+  /** Nature ambience muted (persisted per device); session still runs. */
+  audioMuted: boolean;
+  setAudioVolume: (volume: number) => void;
+  setAudioMuted: (muted: boolean) => void;
 }
 
 /**
@@ -69,11 +82,17 @@ export function useBreathingSession(reduceMotion: boolean): BreathingSessionApi 
   const [status, setStatus] = useState<SessionStatus>("idle");
   const [view, setView] = useState<BreathingView>(IDLE_VIEW);
   const [announce, setAnnounce] = useState("");
+  // Nature ambience prefs (independent of breathing session; never blocks it).
+  const [audioVolume, setAudioVolumeState] = useState(BREATHING_AMBIENCE_DEFAULT_VOLUME);
+  const [audioMuted, setAudioMutedState] = useState(false);
 
   const sessionRef = useRef<BreathingSession>(createIdleSession({ techniqueId: "gentle", durationMs: 0 }));
+  const ambienceRef = useRef<BreathingAmbience | null>(null);
   const rafRef = useRef<number | null>(null);
   const orbRef = useRef<HTMLDivElement | null>(null);
   const reduceRef = useRef(reduceMotion);
+  const audioVolumeRef = useRef(audioVolume);
+  const audioMutedRef = useRef(audioMuted);
   const lastPhaseRef = useRef<PhaseKind | null>(null);
   const viewKeyRef = useRef("");
   const completedRef = useRef(false);
@@ -83,6 +102,47 @@ export function useBreathingSession(reduceMotion: boolean): BreathingSessionApi 
   useEffect(() => {
     reduceRef.current = reduceMotion;
   }, [reduceMotion]);
+
+  // Ambience controller (client-only). Lazy-created on first use.
+  const getAmbience = useCallback((): BreathingAmbience | null => {
+    if (typeof window === "undefined") return null;
+    if (!ambienceRef.current) {
+      const ambience = new BreathingAmbience();
+      ambience.restore({ volume: audioVolumeRef.current, muted: audioMutedRef.current });
+      ambienceRef.current = ambience;
+    }
+    return ambienceRef.current;
+  }, []);
+
+  // Restore persisted volume/mute once on mount.
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    const stored = readStoredPrefs();
+    audioVolumeRef.current = stored.volume;
+    audioMutedRef.current = stored.muted;
+    // One-time restore from external (localStorage); safe single re-render.
+    /* eslint-disable react-hooks/set-state-in-effect */
+    setAudioVolumeState(stored.volume);
+    setAudioMutedState(stored.muted);
+    /* eslint-enable react-hooks/set-state-in-effect */
+    ambienceRef.current?.restore(stored);
+  }, []);
+
+  const setAudioVolume = useCallback((value: number) => {
+    const next = clampVolume(value);
+    audioVolumeRef.current = next;
+    setAudioVolumeState(next);
+    ambienceRef.current?.setVolume(next);
+    writeStoredPrefs({ volume: next, muted: audioMutedRef.current });
+  }, []);
+
+  const setAudioMuted = useCallback((value: boolean) => {
+    const next = value === true;
+    audioMutedRef.current = next;
+    setAudioMutedState(next);
+    ambienceRef.current?.setMuted(next);
+    writeStoredPrefs({ volume: audioVolumeRef.current, muted: next });
+  }, []);
 
   const cancelLoop = useCallback(() => {
     if (rafRef.current !== null) {
@@ -151,6 +211,7 @@ export function useBreathingSession(reduceMotion: boolean): BreathingSessionApi 
         sessionRef.current = advanced;
         cancelLoop();
         clearOrb();
+        ambienceRef.current?.stop(); // session no longer running; ambience stops
         setStatus("completed");
         setAnnounce(COMPLETION_ANNOUNCEMENT);
         viewKeyRef.current = `completed||0|0`;
@@ -199,11 +260,13 @@ export function useBreathingSession(reduceMotion: boolean): BreathingSessionApi 
       completedRef.current = false;
       lastPhaseRef.current = "inhale";
       viewKeyRef.current = "";
+      // Nature ambience follows session; failures are swallowed inside.
+      getAmbience()?.start();
       setStatus("running");
       setAnnounce(PHASE_LABEL.inhale);
       startLoop();
     },
-    [startLoop],
+    [getAmbience, startLoop],
   );
 
   const pause = useCallback(() => {
@@ -213,6 +276,7 @@ export function useBreathingSession(reduceMotion: boolean): BreathingSessionApi 
     cancelLoop();
     syncView(now);
     writeOrb(now); // freeze orb at current scale
+    ambienceRef.current?.pause();
     setStatus("paused");
   }, [cancelLoop, syncView, writeOrb]);
 
@@ -220,6 +284,7 @@ export function useBreathingSession(reduceMotion: boolean): BreathingSessionApi 
     if (sessionRef.current.status !== "paused") return;
     const now = Date.now();
     sessionRef.current = resumeSession(sessionRef.current, now);
+    ambienceRef.current?.resume();
     setStatus("running");
     startLoop();
   }, [startLoop]);
@@ -230,6 +295,7 @@ export function useBreathingSession(reduceMotion: boolean): BreathingSessionApi 
     completedRef.current = false;
     lastPhaseRef.current = null;
     viewKeyRef.current = "";
+    ambienceRef.current?.stop();
     clearOrb();
     setStatus("idle");
     setAnnounce("");
@@ -269,6 +335,7 @@ export function useBreathingSession(reduceMotion: boolean): BreathingSessionApi 
         completedRef.current = true;
         cancelLoop();
         clearOrb();
+        ambienceRef.current?.stop();
         setStatus("completed");
         setAnnounce(COMPLETION_ANNOUNCEMENT);
         setView({ status: "completed", phase: null, phaseRemainingSeconds: 0, sessionRemainingSeconds: 0, sessionTotalSeconds: Math.round(advanced.durationMs / 1000), progress: 1 });
@@ -291,10 +358,27 @@ export function useBreathingSession(reduceMotion: boolean): BreathingSessionApi 
     return () => {
       mountedRef.current = false;
       cancelLoop();
+      ambienceRef.current?.cleanup();
+      ambienceRef.current = null;
     };
   }, [cancelLoop]);
 
-  return { status, view, announce, orbRef, start, pause, resume, reset, stop, restart };
+  return {
+    status,
+    view,
+    announce,
+    orbRef,
+    start,
+    pause,
+    resume,
+    reset,
+    stop,
+    restart,
+    audioVolume,
+    audioMuted,
+    setAudioVolume,
+    setAudioMuted,
+  };
 }
 
 

@@ -3,6 +3,7 @@
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
+import { createAdminClient } from "@/lib/supabase/admin";
 import { trackServerEvent } from "@/lib/analytics-server";
 import { getSafeNextPath } from "@/lib/auth/redirect";
 import {
@@ -181,6 +182,24 @@ export async function resetPasswordAction(_prev: ActionState, formData: FormData
 
 export async function signOutAction() {
   const supabase = await createClient();
+
+  // Remove this account's Web Push registrations before dropping the verified
+  // session. Browser-side PushAccountIsolation removes this device's local
+  // subscription. Best-effort cleanup never blocks logout.
+  try {
+    const {
+      data: { user },
+    } = await supabase.auth.getUser();
+    if (user) {
+      const admin = createAdminClient();
+      if (admin) {
+        await admin.from("push_subscriptions").delete().eq("user_id", user.id); // scope: current verified account only
+      }
+    }
+  } catch {
+    /* push rows for expired subscriptions are also removed by push-service 410 responses */
+  }
+
   await supabase.auth.signOut();
   redirect("/login");
 }

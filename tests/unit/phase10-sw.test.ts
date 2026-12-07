@@ -37,6 +37,22 @@ describe("Phase 10 service worker", () => {
   });
 });
 
+describe("Daynest v1.1 Web Push service worker", () => {
+  it("handles push + notificationclick safely; no duplicates; sanitizes URL; no secrets", () => {
+    expect(sw).toContain('self.addEventListener("push"');
+    expect(sw).toContain('self.addEventListener("notificationclick"');
+    expect(sw).toContain("safeNotificationUrl");
+    expect(sw).toContain("renotify: false");
+    expect(sw).toContain('type: "window", includeUncontrolled: true');
+    expect(sw).toContain("url.origin !== self.location.origin");
+    expect(sw).toContain("self.clients.openWindow");
+    expect(sw).not.toContain("VAPID_PRIVATE_KEY");
+    expect(sw).not.toContain("NOTIFICATION_CRON_SECRET");
+    expect(sw).not.toContain("p256dh");
+    expect(sw).not.toContain("SUPABASE_SERVICE_ROLE_KEY");
+  });
+});
+
 describe("Phase 10 SW version generator script", () => {
   it("exists and is wired as prebuild", () => {
     expect(readFileSync(path.join(root, "scripts", "generate-sw.mjs"), "utf8")).toContain("sha256");

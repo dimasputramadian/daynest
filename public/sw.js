@@ -4,7 +4,7 @@
  * Network-only for navigations; offline fallback only on navigation failure.
  * No forced reload/skipWaiting on install (avoid disrupting focus/journal). */
 
-const VERSION = "4820bd6e14557167";
+const VERSION = "30260f5e5fd30876";
 const STATIC_CACHE = `daynest-static-${VERSION}`;
 const OFFLINE_URL = "/offline";
 
@@ -118,4 +118,113 @@ self.addEventListener("fetch", (event) => {
   }
 
   // Everything else (including RSC payloads, unknown routes): network-only.
+});
+
+/* ------------------------------------------------------------------ *
+ * Web Push (Daynest v1.1). VAPID pushes from /api/notifications/cron.
+ * Payload is JSON: { title, body, url, kind, tag, taskId?, timestamp }.
+ * Malformed payloads degrade to a plain notification; nothing here ever
+ * throws out of the event handler. No private data is cached.
+ * ------------------------------------------------------------------ */
+
+function safeNotificationUrl(rawUrl) {
+  try {
+    if (typeof rawUrl !== "string" || rawUrl.length === 0) return new URL("/", self.location.origin);
+    // Same-origin only; accept relative "/x" or absolute same-origin URLs.
+    const url = new URL(rawUrl, self.location.origin);
+    if (url.origin !== self.location.origin) return new URL("/", self.location.origin);
+    return url;
+  } catch {
+    return new URL("/", self.location.origin);
+  }
+}
+
+function clampText(value, max, fallback) {
+  if (typeof value !== "string" || value.trim().length === 0) return fallback;
+  const trimmed = value.trim();
+  return trimmed.length > max ? `${trimmed.slice(0, max - 1)}...` : trimmed;
+}
+
+self.addEventListener("push", (event) => {
+  event.waitUntil((async () => {
+    let payload = {};
+    if (event.data) {
+      try {
+        payload = event.data.json();
+      } catch {
+        try {
+          payload = { title: "Daynest", body: clampText(event.data.text(), 300, "") };
+        } catch {
+          payload = {};
+        }
+      }
+    }
+    if (typeof payload !== "object" || payload === null) payload = {};
+
+    const title = clampText(payload.title, 120, "Daynest");
+    const body = clampText(payload.body, 300, "");
+    const tag = clampText(payload.tag, 120, `daynest-${Date.now()}`);
+    const kind = typeof payload.kind === "string" ? payload.kind : "general";
+    const url = safeNotificationUrl(payload.url).href;
+    const timestamp = typeof payload.timestamp === "number" && Number.isFinite(payload.timestamp) ? payload.timestamp : Date.now();
+
+    const options = {
+      body,
+      tag, // per-occurrence; renotify stays false so duplicates never re-alert
+      renotify: false,
+      icon: "/icons/icon-192.png",
+      badge: "/icons/icon-192.png",
+      timestamp,
+      data: { url, kind, taskId: typeof payload.taskId === "string" ? payload.taskId : null },
+    };
+
+    try {
+      await self.registration.showNotification(title, options);
+    } catch {
+      // Notification display failure must not break other push handling.
+    }
+  })());
+});
+
+self.addEventListener("notificationclick", (event) => {
+  event.notification.close();
+  const rawData = event.notification.data || {};
+  const targetUrl = safeNotificationUrl(rawData.url);
+
+  event.waitUntil((async () => {
+    const windowClients = await self.clients.matchAll({ type: "window", includeUncontrolled: true });
+
+    // Prefer an already-open same-origin window; navigate it if needed.
+    for (const client of windowClients) {
+      let clientOrigin = "";
+      try {
+        clientOrigin = new URL(client.url).origin;
+      } catch {
+        clientOrigin = "";
+      }
+      if (clientOrigin !== self.location.origin) continue;
+
+      if (client.url === targetUrl.href) {
+        await client.focus();
+        return;
+      }
+      if (typeof client.navigate === "function") {
+        try {
+          const navigated = await client.navigate(targetUrl.href);
+          if (navigated) await navigated.focus();
+          else await client.focus();
+          return;
+        } catch {
+          await client.focus();
+          return;
+        }
+      }
+      await client.focus();
+      return;
+    }
+
+    if (self.clients.openWindow) {
+      await self.clients.openWindow(targetUrl.href);
+    }
+  })());
 });

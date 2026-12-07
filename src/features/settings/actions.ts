@@ -114,6 +114,9 @@ export async function updatePreferences(input: unknown): Promise<SettingsActionR
       timer_sound_enabled: v.timerSoundEnabled,
       timer_sound_volume: Math.round(v.timerSoundVolume * 100) / 100,
       reduced_motion: v.reducedMotion,
+      push_deadline_reminders: v.pushDeadlineReminders,
+      push_daily_planning: v.pushDailyPlanning,
+      daily_planning_reminder_time: v.dailyPlanningReminderTime,
     })
     .eq("user_id", user.id)
     .select("user_id")

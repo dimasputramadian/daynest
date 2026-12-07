@@ -14,6 +14,7 @@ const SECTIONS = [
   { id: "profil", label: "Profil & Akun" },
   { id: "tampilan", label: "Tampilan" },
   { id: "produktivitas", label: "Produktivitas" },
+  { id: "notifikasi", label: "Notifikasi" },
   { id: "aplikasi", label: "Aplikasi" },
   { id: "privasi", label: "Privasi & Data" },
   { id: "bantuan", label: "Bantuan & Info" },

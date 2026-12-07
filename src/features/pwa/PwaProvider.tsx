@@ -3,6 +3,8 @@
 import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 
+import { PushAccountIsolation } from "@/features/notifications/PushAccountIsolation";
+
 function hasUnsavedWork(): boolean {
   // Journal editor / focus session set these flags while interruption would be harmful.
   try {
@@ -95,6 +97,7 @@ export function PwaProvider({ children }: { children: React.ReactNode }) {
 
   return (
     <>
+      <PushAccountIsolation />
       {offline ? (
         <div className="sticky top-0 z-[60] border-b border-[#e2d0a8] bg-[#f4ead3] px-4 py-2 text-center text-xs text-[#7c5f28] dark:border-[#5e5230] dark:bg-[#3a3322] dark:text-[#e4c98c]" role="status" aria-live="polite">
           Koneksi sedang terputus. Tenang, coba sambungkan kembali untuk melanjutkan.

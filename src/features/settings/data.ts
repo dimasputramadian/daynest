@@ -16,6 +16,10 @@ export type SettingsPreferences = {
   timerSoundEnabled: boolean;
   timerSoundVolume: number;
   reducedMotion: ReducedMotionValue;
+  // Daynest v1.1
+  pushDeadlineReminders: boolean;
+  pushDailyPlanning: boolean;
+  dailyPlanningReminderTime: string;
 };
 
 export type SettingsData = {
@@ -39,6 +43,9 @@ const DEFAULT_PREFERENCES: SettingsPreferences = {
   timerSoundEnabled: true,
   timerSoundVolume: 0.7,
   reducedMotion: "system",
+  pushDeadlineReminders: false,
+  pushDailyPlanning: false,
+  dailyPlanningReminderTime: "08:00",
 };
 
 function toTheme(value: string | null | undefined): ThemeValue {
@@ -57,6 +64,12 @@ function toMinutes(value: number | null | undefined, fallback: number, min: numb
 function toVolume(value: number | null | undefined, fallback: number): number {
   if (typeof value !== "number" || !Number.isFinite(value)) return fallback;
   return Math.max(0, Math.min(1, Math.round(value * 100) / 100));
+}
+
+function toReminderTime(value: string | null | undefined, fallback: string): string {
+  if (typeof value !== "string") return fallback;
+  const match = /^([01]\d|2[0-3]):([0-5]\d)/.exec(value.trim());
+  return match ? `${match[1]}:${match[2]}` : fallback;
 }
 
 function initialFor(name: string, email: string): string {
@@ -78,7 +91,7 @@ export async function loadSettingsData(): Promise<SettingsData> {
     const { data } = await supabase
       .from("user_preferences")
       .select(
-        "theme, timezone, default_focus_minutes, default_short_break_minutes, default_long_break_minutes, timer_sound_enabled, timer_sound_volume, reduced_motion",
+        "theme, timezone, default_focus_minutes, default_short_break_minutes, default_long_break_minutes, timer_sound_enabled, timer_sound_volume, reduced_motion, push_deadline_reminders, push_daily_planning, daily_planning_reminder_time",
       )
       .eq("user_id", user.id)
       .maybeSingle();
@@ -93,6 +106,12 @@ export async function loadSettingsData(): Promise<SettingsData> {
         timerSoundEnabled: data.timer_sound_enabled ?? DEFAULT_PREFERENCES.timerSoundEnabled,
         timerSoundVolume: toVolume(data.timer_sound_volume, DEFAULT_PREFERENCES.timerSoundVolume),
         reducedMotion: toReducedMotion(data.reduced_motion as ReducedMotionPreference | null),
+        pushDeadlineReminders: data.push_deadline_reminders ?? DEFAULT_PREFERENCES.pushDeadlineReminders,
+        pushDailyPlanning: data.push_daily_planning ?? DEFAULT_PREFERENCES.pushDailyPlanning,
+        dailyPlanningReminderTime: toReminderTime(
+          data.daily_planning_reminder_time as string | null,
+          DEFAULT_PREFERENCES.dailyPlanningReminderTime,
+        ),
       };
     }
   } catch {

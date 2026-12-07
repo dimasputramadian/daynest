@@ -11,6 +11,8 @@ import {
   Play,
   RotateCcw,
   ShieldCheck,
+  Volume2,
+  VolumeX,
   X,
 } from "lucide-react";
 
@@ -365,6 +367,41 @@ function BreathingExerciseInner() {
                   <CheckCircle2 className="h-4 w-4" aria-hidden="true" />
                   Selesai
                 </button>
+              </div>
+
+              {/* nature ambience: volume + mute (never blocks session) */}
+              <div
+                className="flex w-full max-w-xs items-center justify-center gap-3 rounded-lg border border-border bg-surface px-3 py-2"
+                role="group"
+                aria-label="Suara alam"
+              >
+                <button
+                  type="button"
+                  onClick={() => session.setAudioMuted(!session.audioMuted)}
+                  aria-pressed={session.audioMuted}
+                  aria-label={session.audioMuted ? "Aktifkan suara alam" : "Matikan suara alam"}
+                  className={iconBtn}
+                >
+                  {session.audioMuted ? <VolumeX className="h-4 w-4" aria-hidden="true" /> : <Volume2 className="h-4 w-4" aria-hidden="true" />}
+                </button>
+                <label htmlFor="breathing-ambience-volume" className="sr-only">
+                  Volume suara alam
+                </label>
+                <input
+                  id="breathing-ambience-volume"
+                  type="range"
+                  min={0}
+                  max={100}
+                  step={1}
+                  value={Math.round(session.audioVolume * 100)}
+                  onChange={(event) => session.setAudioVolume(Number(event.target.value) / 100)}
+                  className="h-11 w-full cursor-pointer accent-[var(--primary)]"
+                  aria-label="Volume suara alam"
+                  aria-valuetext={`${Math.round(session.audioVolume * 100)} persen`}
+                />
+                <span className="w-9 shrink-0 text-right text-xs tabular-nums text-muted-foreground" aria-hidden="true">
+                  {Math.round(session.audioVolume * 100)}%
+                </span>
               </div>
             </>
           )}

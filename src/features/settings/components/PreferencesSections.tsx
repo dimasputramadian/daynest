@@ -10,6 +10,7 @@ import { Input } from "@/components/ui/input";
 import { cn } from "@/lib/utils";
 import { updatePreferences } from "@/features/settings/actions";
 import type { SettingsPreferences } from "@/features/settings/data";
+import { PushPermissionControls } from "@/features/notifications/PushPermissionControls";
 import { SettingsField, SettingsResult, SettingsSection, inlineError, useSettingsAction } from "@/features/settings/components/SettingsShared";
 import { TimerAudio } from "@/lib/audio/timer-sounds";
 import { TIMER_SOUND_FILES, soundAvailable } from "@/lib/audio/timer-sounds";
@@ -56,7 +57,7 @@ const MOTION_COPY: Record<ReducedMotionValue, { label: string; description: stri
   off: { label: "Gerak penuh", description: "Animasi tetap aktif meski perangkat meminta redup." },
 };
 
-type SectionKey = "appearance" | "productivity";
+type SectionKey = "appearance" | "productivity" | "notifications";
 
 export function PreferencesSections({ initial }: { initial: SettingsPreferences }) {
   const router = useRouter();
@@ -360,6 +361,79 @@ export function PreferencesSections({ initial }: { initial: SettingsPreferences 
           {savedFrom === "productivity" ? <SettingsResult result={result} /> : null}
           <Button type="submit" disabled={pending}>
             {pending && savedFrom === "productivity" ? "Menyimpan..." : "Simpan produktivitas"}
+          </Button>
+        </form>
+      </SettingsSection>
+
+      <SettingsSection
+        id="notifikasi"
+        title="Notifikasi"
+        description="Pengingat deadline task dan daily planning lewat Web Push. Kamu memilih jam; zona waktu mengikuti pengaturan produktivitas."
+      >
+        <form
+          onSubmit={(event) => {
+            event.preventDefault();
+            save("notifications");
+          }}
+          className="space-y-5"
+          noValidate
+        >
+          <PushPermissionControls />
+
+          <div className="space-y-4 rounded-xl border border-border bg-surface px-4 py-3">
+            <label htmlFor="push-deadline-reminders" className="flex items-start justify-between gap-4">
+              <span className="min-w-0">
+                <span className="block text-sm font-medium text-ink">Pengingat deadline task</span>
+                <span className="mt-0.5 block text-xs leading-5 text-muted-foreground">
+                  Kirim notifikasi saat task yang belum selesai mencapai deadline. Task selesai tidak diingatkan.
+                </span>
+              </span>
+              <ToggleSwitch
+                id="push-deadline-reminders"
+                checked={prefs.pushDeadlineReminders}
+                onChange={(checked) => update("pushDeadlineReminders", checked)}
+              />
+            </label>
+
+            <div className="border-t border-border pt-4">
+              <label htmlFor="push-daily-planning" className="flex items-start justify-between gap-4">
+                <span className="min-w-0">
+                  <span className="block text-sm font-medium text-ink">Pengingat daily planning</span>
+                  <span className="mt-0.5 block text-xs leading-5 text-muted-foreground">
+                    Pengingat harian untuk menyusun rencana. Jam mengikuti zona waktu {prefs.timezone}.
+                  </span>
+                </span>
+                <ToggleSwitch
+                  id="push-daily-planning"
+                  checked={prefs.pushDailyPlanning}
+                  onChange={(checked) => update("pushDailyPlanning", checked)}
+                />
+              </label>
+
+              <div className="mt-4">
+                <SettingsField
+                  label="Jam pengingat daily planning"
+                  htmlFor="daily-planning-reminder-time"
+                  hint="Jam lokal sesuai zona waktu kamu."
+                  error={inlineError(result, "dailyPlanningReminderTime")}
+                >
+                  <input
+                    id="daily-planning-reminder-time"
+                    name="dailyPlanningReminderTime"
+                    type="time"
+                    step={60}
+                    value={prefs.dailyPlanningReminderTime}
+                    onChange={(event) => update("dailyPlanningReminderTime", event.target.value || "08:00")}
+                    className="h-11 w-full rounded-[10px] border border-border bg-surface px-3 text-sm text-ink outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                  />
+                </SettingsField>
+              </div>
+            </div>
+          </div>
+
+          {savedFrom === "notifications" ? <SettingsResult result={result} /> : null}
+          <Button type="submit" disabled={pending}>
+            {pending && savedFrom === "notifications" ? "Menyimpan..." : "Simpan notifikasi"}
           </Button>
         </form>
       </SettingsSection>

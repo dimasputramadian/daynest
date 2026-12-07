@@ -76,6 +76,9 @@ export type Database = {
           timer_sound_enabled: boolean;
           timer_sound_volume: number;
           reduced_motion: ReducedMotionPreference;
+          push_deadline_reminders: boolean;
+          push_daily_planning: boolean;
+          daily_planning_reminder_time: string;
           created_at: string;
           updated_at: string;
         };
@@ -89,6 +92,9 @@ export type Database = {
           timer_sound_enabled?: boolean;
           timer_sound_volume?: number;
           reduced_motion?: ReducedMotionPreference;
+          push_deadline_reminders?: boolean;
+          push_daily_planning?: boolean;
+          daily_planning_reminder_time?: string;
           created_at?: string;
           updated_at?: string;
         };
@@ -102,6 +108,9 @@ export type Database = {
           timer_sound_enabled?: boolean;
           timer_sound_volume?: number;
           reduced_motion?: ReducedMotionPreference;
+          push_deadline_reminders?: boolean;
+          push_daily_planning?: boolean;
+          daily_planning_reminder_time?: string;
           updated_at?: string;
         };
         Relationships: [
@@ -113,6 +122,105 @@ export type Database = {
             referencedColumns: ["id"];
           },
         ];
+      };
+      push_subscriptions: {
+        Row: {
+          id: string;
+          user_id: string;
+          endpoint: string;
+          p256dh: string;
+          auth: string;
+          user_agent: string | null;
+          expiration_time: string | null;
+          created_at: string;
+          updated_at: string;
+          last_seen_at: string;
+        };
+        Insert: {
+          id?: string;
+          user_id: string;
+          endpoint: string;
+          p256dh: string;
+          auth: string;
+          user_agent?: string | null;
+          expiration_time?: string | null;
+          created_at?: string;
+          updated_at?: string;
+          last_seen_at?: string;
+        };
+        Update: {
+          id?: string;
+          user_id?: string;
+          endpoint?: string;
+          p256dh?: string;
+          auth?: string;
+          user_agent?: string | null;
+          expiration_time?: string | null;
+          updated_at?: string;
+          last_seen_at?: string;
+        };
+        Relationships: [
+          { foreignKeyName: "push_subscriptions_user_id_fkey"; columns: ["user_id"]; isOneToOne: false; referencedRelation: "profiles"; referencedColumns: ["id"] },
+        ];
+      };
+      notification_deliveries: {
+        Row: {
+          id: string;
+          user_id: string;
+          kind: "task_deadline" | "daily_planning";
+          dedupe_key: string;
+          task_id: string | null;
+          subscription_id: string;
+          occurrence_at: string | null;
+          status: "pending" | "sent" | "failed";
+          status_code: number | null;
+          error_code: string | null;
+          attempts: number;
+          max_attempts: number;
+          retryable: boolean;
+          next_retry_at: string | null;
+          last_attempt_at: string | null;
+          created_at: string;
+          sent_at: string | null;
+        };
+        Insert: {
+          id?: string;
+          user_id: string;
+          kind: "task_deadline" | "daily_planning";
+          dedupe_key: string;
+          task_id?: string | null;
+          subscription_id: string;
+          occurrence_at?: string | null;
+          status?: "pending" | "sent" | "failed";
+          status_code?: number | null;
+          error_code?: string | null;
+          attempts?: number;
+          max_attempts?: number;
+          retryable?: boolean;
+          next_retry_at?: string | null;
+          last_attempt_at?: string | null;
+          created_at?: string;
+          sent_at?: string | null;
+        };
+        Update: {
+          id?: string;
+          user_id?: string;
+          kind?: "task_deadline" | "daily_planning";
+          dedupe_key?: string;
+          task_id?: string | null;
+          subscription_id?: string;
+          occurrence_at?: string | null;
+          status?: "pending" | "sent" | "failed";
+          status_code?: number | null;
+          error_code?: string | null;
+          attempts?: number;
+          max_attempts?: number;
+          retryable?: boolean;
+          next_retry_at?: string | null;
+          last_attempt_at?: string | null;
+          sent_at?: string | null;
+        };
+        Relationships: [];
       };
       categories: {
         Row: {
