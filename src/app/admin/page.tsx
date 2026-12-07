@@ -27,11 +27,11 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
   const [overview, features] = await Promise.all([adminOverview(range), adminFeatureUsage(range)]);
 
   // feature usage chart (aggregate)
-  const featureData: BarDatum[] = (features.ok ? features.data.by_event : []).slice(0, 11).map((e) => ({ label: e.event_name, short: e.event_name.replace(/_/g, " ").slice(0, 12), value: e.count, title: `${e.event_name}: ${e.count} event, ${e.unique_users} pengguna unik` }));
+  const featureData: BarDatum[] = (features.ok ? features.data.by_event : []).slice(0, 11).map((e) => ({ label: e.event_name, short: e.event_name.replace(/_/g, " "), value: e.count, title: `${e.event_name}: ${e.count} event, ${e.unique_users} pengguna unik` }));
 
   return (
     <AdminShell displayName={profile.display_name || "Admin"} email={user.email ?? ""}>
-      <div className="mx-auto max-w-6xl">
+      <div className="w-full min-w-0">
         <PageEnter immediate>
           <p className="text-xs font-semibold uppercase tracking-[0.14em] text-accent">Overview</p>
           <h1 className="mt-1 font-serif text-3xl tracking-tight text-ink sm:text-4xl">Dashboard admin</h1>
@@ -50,7 +50,7 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
 
         {!overview.ok ? <div className="mt-4"><SectionError title="Overview gagal dimuat" message={overview.error} /></div> : (
           <PageEnter className="mt-4">
-            <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
+            <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,14rem),1fr))] gap-3">
               <Stat label="Total pengguna" value={String(overview.data.total_users)} hint="terdaftar" />
               <Stat label="Pengguna baru" value={String(overview.data.new_users)} hint="periode" />
               <Stat label="Pengguna aktif" value={String(overview.data.active_users)} hint="unik, event valid" />

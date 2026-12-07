@@ -39,7 +39,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
 
   return (
     <AdminShell displayName={profile.display_name || "Admin"} email={user.email ?? ""}>
-      <div className="mx-auto max-w-6xl">
+      <div className="mx-auto w-full min-w-0 max-w-6xl">
         <PageEnter immediate>
           <p className="text-xs font-semibold uppercase tracking-[0.14em] text-accent">Feedback</p>
           <h1 className="mt-1 font-serif text-3xl tracking-tight text-ink">Feedback Management</h1>
@@ -47,23 +47,23 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
           <p className="mt-1 max-w-2xl text-xs text-muted-foreground">Sampaikan balasan singkat lewat catatan, lalu perbarui status. Filter + cari untuk meninjau yang masih baru.</p>
         </PageEnter>
 
-        <form method="get" className="mt-5 flex flex-wrap items-end gap-2">
-          <label className="text-sm font-medium text-ink">Cari
-            <div className="mt-1 flex items-center gap-2"><Search className="h-4 w-4 text-muted-foreground" aria-hidden="true" /><input name="q" defaultValue={search} placeholder="Cari pesan" className="h-11 rounded-lg border border-border bg-canvas px-3 text-sm outline-none focus-visible:ring-2 focus-visible:ring-ring" /></div>
+        <form method="get" className="mt-5 flex min-w-0 flex-wrap items-end gap-2">
+          <label className="min-w-0 flex-1 break-words text-sm font-medium text-ink">Cari
+            <div className="mt-1 flex min-w-0 items-center gap-2"><Search className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden="true" /><input name="q" defaultValue={search} placeholder="Cari pesan" className="h-11 w-full min-w-0 rounded-lg border border-border bg-canvas px-3 text-sm text-ink outline-none focus-visible:ring-2 focus-visible:ring-ring" /></div>
           </label>
-          <label className="text-sm font-medium text-ink">Status
-            <select name="status" defaultValue={status} className="mt-1 h-11 rounded-lg border border-border bg-canvas px-3 text-sm outline-none focus-visible:ring-2 focus-visible:ring-ring">
+          <label className="min-w-0 break-words text-sm font-medium text-ink">Status
+            <select name="status" defaultValue={status} className="mt-1 h-11 w-full max-w-full rounded-lg border border-border bg-canvas px-3 text-sm text-ink outline-none focus-visible:ring-2 focus-visible:ring-ring">
               <option value="all">Semua</option>
               {FEEDBACK_STATUSES.map((s) => <option key={s} value={s}>{FEEDBACK_STATUS_LABEL[s]}</option>)}
             </select>
           </label>
-          <label className="text-sm font-medium text-ink">Kategori
-            <select name="category" defaultValue={category} className="mt-1 h-11 rounded-lg border border-border bg-canvas px-3 text-sm outline-none focus-visible:ring-2 focus-visible:ring-ring">
+          <label className="min-w-0 break-words text-sm font-medium text-ink">Kategori
+            <select name="category" defaultValue={category} className="mt-1 h-11 w-full max-w-full rounded-lg border border-border bg-canvas px-3 text-sm text-ink outline-none focus-visible:ring-2 focus-visible:ring-ring">
               <option value="all">Semua</option>
               {FEEDBACK_CATEGORIES.map((c) => <option key={c} value={c}>{c}</option>)}
             </select>
           </label>
-          <button type="submit" className="inline-flex min-h-[44px] items-center rounded-lg bg-primary px-4 py-2.5 text-sm font-medium text-primary-foreground hover:bg-primary/90">Terapkan</button>
+          <button type="submit" className="inline-flex min-h-[44px] shrink-0 items-center rounded-lg bg-primary px-4 py-2.5 text-sm font-medium text-primary-foreground hover:bg-primary-hover">Terapkan</button>
         </form>
 
         {!result.ok ? <div className="mt-4"><SectionError title="Feedback gagal dimuat" message={result.error} /></div> : (
@@ -73,7 +73,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
               {result.data.items.length === 0 ? (
                 <p className="rounded-xl border border-dashed border-border px-4 py-8 text-center text-sm text-muted-foreground">Tidak ada feedback yang cocok.</p>
               ) : result.data.items.map((f) => (
-                <article key={f.id} className="rounded-xl border border-border bg-surface p-4">
+                <article key={f.id} className="min-w-0 rounded-xl border border-border bg-surface p-4">
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <div className="flex flex-wrap items-center gap-2">
                       <span className="rounded-md bg-canvas px-2 py-0.5 text-[11px] font-medium text-ink">{f.category}</span>
@@ -101,10 +101,10 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
 
 function statusColor(s: string): string {
   switch (s) {
-    case "new": return "bg-[#F7EDDA] text-[#8A5A1F] dark:bg-[#3A3322] dark:text-[#E5C07A]";
-    case "reviewed": return "bg-[#E6EEEC] text-[#3F5B58] dark:bg-[#223330] dark:text-[#9FC4BF]";
-    case "in_progress": return "bg-[#F4EAD3] text-[#7A5C1F] dark:bg-[#3A3322] dark:text-[#E4C98C]";
-    case "resolved": return "bg-[#E8F0E7] text-[#3E6B4A] dark:bg-[#24332A] dark:text-[#9CC7A4]";
+    case "new": return "bg-muted text-ink";
+    case "reviewed": return "bg-secondary text-secondary-foreground";
+    case "in_progress": return "bg-accent text-primary-foreground";
+    case "resolved": return "bg-primary-hover text-primary-foreground";
     default: return "bg-muted text-muted-foreground";
   }
 }

@@ -106,7 +106,7 @@ export function IconTooltip({ label, children, className, side = "bottom" }: Ico
                   : { position: "fixed", top: 0, left: 0 }
               }
               className={cn(
-                "pointer-events-none z-50 whitespace-nowrap rounded-md border border-[#43584a] bg-[#292f29] px-2 py-1 text-[11px] font-medium leading-none text-[#f4f7f2] shadow-sm",
+                "pointer-events-none z-50 max-w-[min(240px,calc(100vw-16px))] whitespace-normal break-words rounded-md border border-border-strong bg-ink px-2 py-1 text-[11px] font-medium leading-tight text-canvas shadow-sm [overflow-wrap:anywhere]",
                 "motion-safe:animate-in motion-safe:fade-in-0 motion-safe:zoom-in-95",
               )}
             >

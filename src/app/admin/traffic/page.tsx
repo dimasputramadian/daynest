@@ -24,11 +24,11 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
   const traffic = await adminTraffic(range);
 
   const dayData: BarDatum[] = (traffic.ok ? traffic.data.per_day : []).map((d) => ({ label: d.day, short: d.day.slice(5), value: d.page_views, value2: d.active_users, title: `${d.day}: ${d.page_views} kunjungan, ${d.active_users} pengguna aktif, ${d.guest_visits} tamu` }));
-  const routeData: BarDatum[] = (traffic.ok ? traffic.data.top_routes : []).map((r) => ({ label: r.route, short: r.route.slice(0, 14), value: r.count, title: `${r.route}: ${r.count}` }));
+  const routeData: BarDatum[] = (traffic.ok ? traffic.data.top_routes : []).map((r) => ({ label: r.route, short: r.route, value: r.count, title: `${r.route}: ${r.count}` }));
 
   return (
     <AdminShell displayName={profile.display_name || "Admin"} email={user.email ?? ""}>
-      <div className="mx-auto max-w-6xl">
+      <div className="mx-auto w-full min-w-0 max-w-6xl">
         <PageEnter immediate>
           <p className="text-xs font-semibold uppercase tracking-[0.14em] text-accent">Traffic</p>
           <h1 className="mt-1 font-serif text-3xl tracking-tight text-ink">Traffic analytics</h1>
@@ -40,7 +40,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
 
         {!traffic.ok ? <div className="mt-4"><SectionError title="Traffic gagal dimuat" message={traffic.error} /></div> : (
           <>
-            <div className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-4">
+            <div className="mt-4 grid grid-cols-[repeat(auto-fit,minmax(min(100%,12rem),1fr))] gap-3">
               <Stat small label="Total page views" value={String(traffic.data.total_page_views)} />
               <Stat small label="Pengguna aktif" value={String(traffic.data.active_users)} hint="unik terdaftar" />
               <Stat small label="Guest visits" value={String(traffic.data.guest_visits)} />

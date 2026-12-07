@@ -4,7 +4,7 @@ import { ADMIN_PERIODS, ADMIN_PERIOD_LABEL, type AdminPeriod } from "@/features/
 
 export function AdminPeriodNav({ basePath, period, extra }: { basePath: string; period: AdminPeriod; extra?: string }) {
   return (
-    <div className="flex flex-wrap gap-2" role="group" aria-label="Filter periode">
+    <div className="flex min-w-0 flex-wrap gap-2" role="group" aria-label="Filter periode">
       {ADMIN_PERIODS.map((p) => {
         const active = p === period;
         const sp = new URLSearchParams();
@@ -15,7 +15,7 @@ export function AdminPeriodNav({ basePath, period, extra }: { basePath: string; 
             key={p}
             href={`${basePath}?${sp.toString()}`}
             aria-current={active ? "page" : undefined}
-            className={cn("inline-flex min-h-[44px] items-center rounded-lg border px-3 py-2 text-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring", active ? "border-[#354839] bg-[#e7ecdf] text-[#243128] dark:border-[#b3c4a1] dark:bg-[#3a4a3c] dark:text-[#eceae0]" : "border-border bg-surface text-muted-foreground hover:text-ink")}
+            className={cn("inline-flex min-h-[44px] min-w-0 items-center break-words rounded-lg border px-3 py-2 text-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring", active ? "border-primary bg-secondary text-ink" : "border-border bg-surface text-muted-foreground hover:bg-muted hover:text-ink")}
           >
             {ADMIN_PERIOD_LABEL[p]}
           </Link>

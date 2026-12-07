@@ -30,7 +30,7 @@ export default async function Page() {
 
   return (
     <AdminShell displayName={profile.display_name || "Admin"} email={user.email ?? ""}>
-      <div className="mx-auto max-w-4xl">
+      <div className="mx-auto w-full min-w-0 max-w-4xl">
         <PageEnter immediate>
           <p className="text-xs font-semibold uppercase tracking-[0.14em] text-accent">System</p>
           <h1 className="mt-1 font-serif text-3xl tracking-tight text-ink">System Monitoring</h1>
@@ -38,7 +38,7 @@ export default async function Page() {
           <p className="mt-1 max-w-2xl text-xs text-muted-foreground">Cek koneksi, versi, dan komponen. Bila data tidak ada, tampilkan &ldquo;belum tersedia&rdquo;, bukan nol.</p>
         </PageEnter>
 
-        <div className="mt-5 grid grid-cols-2 gap-3 sm:grid-cols-3">
+        <div className="mt-5 grid grid-cols-[repeat(auto-fit,minmax(min(100%,14rem),1fr))] gap-3">
           <Stat label="Database" value={dbConnected ? "Terhubung" : "Tidak dapat diakses"} hint={dbError ?? "via RPC is_admin"} />
           <Stat label="RLS" value="Aktif" hint="deny-by-default; owner + admin" />
           <Stat label="Versi aplikasi" value={APP_VERSION} hint="NEXT_PUBLIC_APP_VERSION" />

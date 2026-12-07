@@ -1,6 +1,8 @@
 @import "tailwindcss";
 
 :root {
+  color-scheme: light;
+
   /* Light mode: warm paper, editorial forest, soft moss. */
   --dn-paper-50: #ffffff;
   --dn-paper-100: #f7f6f0;
@@ -52,9 +54,38 @@
   --danger-foreground: #fff;
   --ring: var(--dn-focus);
   --radius: 12px;
+
+  /* Admin shell: a persistently dark sidebar with independently readable states. */
+  --sidebar: var(--dn-forest-900);
+  --sidebar-foreground: var(--dn-paper-100);
+  --sidebar-muted-foreground: var(--dn-moss-500);
+  --sidebar-disabled-foreground: #aab5a5;
+  --sidebar-hover: #2d3a30;
+  --sidebar-active: var(--dn-forest-700);
+  --sidebar-active-foreground: var(--dn-paper-100);
+  --sidebar-border: #334036;
+  --sidebar-ring: var(--dn-moss-500);
+
+  /* Admin chart series, including a separate second series in dark mode. */
+  --chart-1: var(--dn-forest-700);
+  --chart-2: var(--dn-olive-500);
 }
 
 .dark {
+  /* next-themes also sets an inline color-scheme; stylesheet important wins. */
+  color-scheme: dark !important;
+
+  /* Keep sidebar contrast explicit rather than inheriting light-mode moss. */
+  --sidebar-muted-foreground: var(--dn-moss-500);
+  --sidebar-disabled-foreground: #aab5a5;
+  --sidebar-hover: #2d3a30;
+  --sidebar-active: var(--dn-forest-700);
+  --sidebar-active-foreground: var(--dn-paper-100);
+  --sidebar-border: #334036;
+  --sidebar-ring: var(--dn-moss-500);
+  --chart-1: #b3c4a1;
+  --chart-2: #93a57e;
+
   --background: #1b211c;
   --foreground: #eceae0;
   --surface: #222a23;
@@ -103,6 +134,17 @@
   --color-warning-bg: var(--dn-warning-bg);
   --color-error-bg: var(--dn-error-bg);
   --color-ring: var(--ring);
+  --color-sidebar: var(--sidebar);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar-muted-foreground: var(--sidebar-muted-foreground);
+  --color-sidebar-disabled-foreground: var(--sidebar-disabled-foreground);
+  --color-sidebar-hover: var(--sidebar-hover);
+  --color-sidebar-active: var(--sidebar-active);
+  --color-sidebar-active-foreground: var(--sidebar-active-foreground);
+  --color-sidebar-border: var(--sidebar-border);
+  --color-sidebar-ring: var(--sidebar-ring);
+  --color-chart-1: var(--chart-1);
+  --color-chart-2: var(--chart-2);
   --font-sans: var(--font-dm-sans);
   --font-serif: var(--font-fraunces);
 }
@@ -115,6 +157,22 @@ body {
   background: var(--background);
   color: var(--foreground);
   font-family: var(--font-dm-sans), system-ui, -apple-system, sans-serif;
+}
+
+/* Native dropdowns inherit readable light/dark surfaces and options. */
+option {
+  background-color: var(--surface);
+  color: var(--foreground);
+}
+
+option:disabled {
+  background-color: var(--muted);
+  color: var(--muted-foreground);
+}
+
+::placeholder {
+  color: var(--muted-foreground);
+  opacity: 1;
 }
 
 h1, h2, h3, .font-serif {

@@ -44,7 +44,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
 
   return (
     <AdminShell displayName={profile.display_name || "Admin"} email={user.email ?? ""}>
-      <div className="mx-auto max-w-6xl">
+      <div className="mx-auto w-full min-w-0 max-w-6xl">
         <PageEnter immediate>
           <p className="text-xs font-semibold uppercase tracking-[0.14em] text-accent">User Statistics</p>
           <h1 className="mt-1 font-serif text-3xl tracking-tight text-ink">Pengguna</h1>
@@ -53,26 +53,26 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
         </PageEnter>
 
         {/* search + sort (server-side; GET form = no client JS) */}
-        <form method="get" className="mt-5 flex flex-wrap items-end gap-2">
-          <label className="text-sm font-medium text-ink">Cari
-            <div className="mt-1 flex items-center gap-2">
-              <Search className="h-4 w-4 text-muted-foreground" aria-hidden="true" />
-              <input name="q" defaultValue={search} placeholder="Nama atau email" className="h-11 rounded-lg border border-border bg-canvas px-3 text-sm text-ink outline-none focus-visible:ring-2 focus-visible:ring-ring" />
+        <form method="get" className="mt-5 flex min-w-0 flex-wrap items-end gap-2">
+          <label className="min-w-0 flex-1 break-words text-sm font-medium text-ink">Cari
+            <div className="mt-1 flex min-w-0 items-center gap-2">
+              <Search className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden="true" />
+              <input name="q" defaultValue={search} placeholder="Nama atau email" className="h-11 w-full min-w-0 rounded-lg border border-border bg-canvas px-3 text-sm text-ink outline-none focus-visible:ring-2 focus-visible:ring-ring" />
             </div>
           </label>
-          <label className="text-sm font-medium text-ink">Urutkan
-            <select name="sort" defaultValue={sort} className="mt-1 h-11 rounded-lg border border-border bg-canvas px-3 text-sm text-ink outline-none focus-visible:ring-2 focus-visible:ring-ring">
+          <label className="min-w-0 break-words text-sm font-medium text-ink">Urutkan
+            <select name="sort" defaultValue={sort} className="mt-1 h-11 w-full max-w-full rounded-lg border border-border bg-canvas px-3 text-sm text-ink outline-none focus-visible:ring-2 focus-visible:ring-ring">
               {SORTS.map((s) => <option key={s.value} value={s.value}>{s.label}</option>)}
             </select>
           </label>
-          <button type="submit" className="inline-flex min-h-[44px] items-center rounded-lg bg-primary px-4 py-2.5 text-sm font-medium text-primary-foreground hover:bg-primary/90">Terapkan</button>
+          <button type="submit" className="inline-flex min-h-[44px] shrink-0 items-center rounded-lg bg-primary px-4 py-2.5 text-sm font-medium text-primary-foreground hover:bg-primary-hover">Terapkan</button>
         </form>
 
         {!result.ok ? <div className="mt-4"><SectionError title="Pengguna gagal dimuat" message={result.error} /></div> : (
           <>
             <p className="mt-4 text-xs text-muted-foreground">{result.data.total} pengguna · halaman {result.data.page}/{result.data.pageCount}</p>
             <div className="mt-3 overflow-x-auto rounded-xl border border-border">
-              <table className="w-full min-w-[640px] text-sm">
+              <table className="w-full min-w-[640px] break-words text-sm">
                 <thead className="bg-canvas text-left text-[11px] uppercase tracking-[0.08em] text-muted-foreground">
                   <tr>
                     <th scope="col" className="px-3 py-2.5">Identitas</th>
@@ -89,7 +89,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
                     <tr key={u.id} className="border-t border-border">
                       <td className="px-3 py-2.5"><span className="font-medium text-ink">{u.display_name || "—"}</span></td>
                       <td className="px-3 py-2.5 text-muted-foreground">{u.email || "—"}</td>
-                      <td className="px-3 py-2.5"><span className={cn("rounded-md px-2 py-0.5 text-[11px] font-medium", u.role === "admin" ? "bg-[#3a4a3c] text-[#eceae0]" : "bg-muted text-muted-foreground")}>{u.role}</span></td>
+                      <td className="px-3 py-2.5"><span className={cn("inline-flex min-w-0 break-words rounded-md px-2 py-0.5 text-[11px] font-medium", u.role === "admin" ? "bg-primary text-primary-foreground" : "bg-muted text-muted-foreground")}>{u.role}</span></td>
                       <td className="px-3 py-2.5 text-muted-foreground">{fmt(u.created_at)}</td>
                       <td className="px-3 py-2.5 text-muted-foreground">{u.last_sign_in_at ? fmt(u.last_sign_in_at) : "—"}</td>
                     </tr>

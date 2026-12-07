@@ -55,40 +55,42 @@ export function BarChart({
                 <div key={`${d.label}-${i}`} className="flex min-w-0 flex-1 flex-col items-center" title={d.title ?? `${d.label}: ${fmt(d.value)}${unit ? ` ${unit}` : ""}`}>
                   <span className="mb-1 text-[10px] tabular-nums text-muted-foreground">{fmt(d.value)}{d.value2 !== undefined ? `/${fmt(d.value2)}` : ""}</span>
                   <div className="flex h-24 w-full items-end justify-center gap-0.5">
-                    <div className="w-full max-w-[10px] rounded-t-sm bg-[#354839]/80 dark:bg-[#b3c4a1]/80" style={{ height: `${Math.max(d.value > 0 ? 4 : 0, h)}%` }} aria-hidden="true" />
-                    {h2 !== null ? <div className="w-full max-w-[10px] rounded-t-sm bg-[#8b9d77]/70 dark:bg-[#93a57e]/70" style={{ height: `${Math.max((d.value2 ?? 0) > 0 ? 4 : 0, h2)}%` }} aria-hidden="true" /> : null}
+                    <div className="w-full max-w-[10px] rounded-t-sm bg-chart-1" style={{ height: `${Math.max(d.value > 0 ? 4 : 0, h)}%` }} aria-hidden="true" />
+                    {h2 !== null ? <div className="w-full max-w-[10px] rounded-t-sm bg-chart-2" style={{ height: `${Math.max((d.value2 ?? 0) > 0 ? 4 : 0, h2)}%` }} aria-hidden="true" /> : null}
                   </div>
-                  <span className="mt-1 truncate text-[10px] text-muted-foreground">{d.short ?? d.label}</span>
+                  <span className="mt-1 w-full break-words text-center text-[10px] leading-tight text-muted-foreground [overflow-wrap:anywhere]">{d.short ?? d.label}</span>
                 </div>
               );
             })}
           </div>
 
           {/* text alternative */}
-          <table className="sr-only">
-            <caption>{title}{unit ? ` (${unit})` : ""}</caption>
-            <thead>
-              <tr>
-                <th scope="col">Periode</th>
-                <th scope="col">{seriesLabel ?? valueLabel}</th>
-                {series2Label ? <th scope="col">{series2Label}</th> : null}
-              </tr>
-            </thead>
-            <tbody>
-              {data.map((d, i) => (
-                <tr key={`${d.label}-t-${i}`}>
-                  <th scope="row">{d.label}</th>
-                  <td>{fmt(d.value)}</td>
-                  {series2Label ? <td>{fmt(d.value2 ?? 0)}</td> : null}
+          <div className="sr-only">
+            <table className="w-full">
+              <caption>{title}{unit ? ` (${unit})` : ""}</caption>
+              <thead>
+                <tr>
+                  <th scope="col">Periode</th>
+                  <th scope="col">{seriesLabel ?? valueLabel}</th>
+                  {series2Label ? <th scope="col">{series2Label}</th> : null}
                 </tr>
-              ))}
-            </tbody>
-          </table>
+              </thead>
+              <tbody>
+                {data.map((d, i) => (
+                  <tr key={`${d.label}-t-${i}`}>
+                    <th scope="row">{d.label}</th>
+                    <td>{fmt(d.value)}</td>
+                    {series2Label ? <td>{fmt(d.value2 ?? 0)}</td> : null}
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
 
           {series2Label ? (
             <p className="mt-2 flex items-center gap-3 text-[11px] text-muted-foreground">
-              <span className="inline-flex items-center gap-1"><span className="h-2 w-2 rounded-sm bg-[#354839]/80 dark:bg-[#b3c4a1]/80" aria-hidden="true" />{seriesLabel ?? valueLabel}</span>
-              <span className="inline-flex items-center gap-1"><span className="h-2 w-2 rounded-sm bg-[#8b9d77]/70 dark:bg-[#93a57e]/70" aria-hidden="true" />{series2Label}</span>
+              <span className="inline-flex min-w-0 items-center gap-1 break-words"><span className="h-2 w-2 shrink-0 rounded-sm bg-chart-1" aria-hidden="true" />{seriesLabel ?? valueLabel}</span>
+              <span className="inline-flex min-w-0 items-center gap-1 break-words"><span className="h-2 w-2 shrink-0 rounded-sm bg-chart-2" aria-hidden="true" />{series2Label}</span>
             </p>
           ) : null}
         </div>

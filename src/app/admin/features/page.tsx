@@ -44,12 +44,12 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
   const byEvent = usage.ok ? usage.data.by_event : [];
   const byFeature = usage.ok ? usage.data.by_feature : [];
 
-  const eventChart: BarDatum[] = byEvent.map((e) => ({ label: EVENT_LABEL[e.event_name] ?? e.event_name, short: (EVENT_LABEL[e.event_name] ?? e.event_name).replace(/_/g, " ").slice(0, 12), value: e.count, value2: e.unique_users, title: `${e.event_name}: ${e.count} event, ${e.unique_users} pengguna unik` }));
-  const featureChart: BarDatum[] = byFeature.map((f) => ({ label: f.feature, short: f.feature.slice(0, 12), value: f.count }));
+  const eventChart: BarDatum[] = byEvent.map((e) => ({ label: EVENT_LABEL[e.event_name] ?? e.event_name, short: (EVENT_LABEL[e.event_name] ?? e.event_name).replace(/_/g, " "), value: e.count, value2: e.unique_users, title: `${e.event_name}: ${e.count} event, ${e.unique_users} pengguna unik` }));
+  const featureChart: BarDatum[] = byFeature.map((f) => ({ label: f.feature, short: f.feature, value: f.count }));
 
   return (
     <AdminShell displayName={profile.display_name || "Admin"} email={user.email ?? ""}>
-      <div className="mx-auto max-w-6xl">
+      <div className="mx-auto w-full min-w-0 max-w-6xl">
         <PageEnter immediate>
           <p className="text-xs font-semibold uppercase tracking-[0.14em] text-accent">Feature Usage</p>
           <h1 className="mt-1 font-serif text-3xl tracking-tight text-ink">Penggunaan fitur</h1>
@@ -67,8 +67,8 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
 
         <section className="mt-4 rounded-xl border border-border bg-surface p-4">
           <h3 className="text-sm font-semibold text-ink">Cakupan fitur Daynest</h3>
-          <ul className="mt-3 grid gap-2 sm:grid-cols-2">
-            {FEATURE_MAP.map((f) => <li key={f.label} className="rounded-lg bg-canvas px-3 py-2 text-sm text-ink">{f.label}</li>)}
+          <ul className="mt-3 grid grid-cols-[repeat(auto-fit,minmax(min(100%,14rem),1fr))] gap-2">
+            {FEATURE_MAP.map((f) => <li key={f.label} className="min-w-0 break-words rounded-lg bg-canvas px-3 py-2 text-sm text-ink">{f.label}</li>)}
           </ul>
           <p className="mt-3 text-[11px] text-muted-foreground">Pengukuran butuh event whitelist dipancarkan aplikasi + migration 0006 + data nyata; tanpa event, tampil kosong (bukan angka palsu).</p>
         </section>

@@ -1,19 +1,19 @@
 export function Stat({ label, value, hint, small }: { label: string; value: string; hint?: string; small?: boolean }) {
   return (
-    <div className={`rounded-xl border border-border bg-surface ${small ? "p-3" : "p-4"}`}>
-      <p className="text-[11px] font-semibold uppercase tracking-[0.12em] text-muted-foreground">{label}</p>
-      <p className={`mt-1 font-serif tabular-nums text-ink ${small ? "text-lg" : "text-2xl"}`}>{value}</p>
-      {hint ? <p className="mt-1 text-[11px] text-muted-foreground">{hint}</p> : null}
+    <div className={`min-w-0 rounded-xl border border-border bg-surface ${small ? "p-3" : "p-4"}`}>
+      <p className="break-words text-[11px] font-semibold uppercase tracking-[0.12em] text-muted-foreground">{label}</p>
+      <p className={`mt-1 break-words font-serif tabular-nums text-ink [overflow-wrap:anywhere] ${small ? "text-lg" : "text-2xl"}`}>{value}</p>
+      {hint ? <p className="mt-1 break-words text-[11px] text-muted-foreground">{hint}</p> : null}
     </div>
   );
 }
 
 export function SectionError({ title, message }: { title: string; message?: string }) {
   return (
-    <div className="rounded-xl border border-[#A8433A]/30 bg-[#FBEAE7] p-4 text-[#A8433A] dark:border-[#E5A096]/30 dark:bg-[#3A2624] dark:text-[#E5A096]" role="alert">
-      <p className="text-sm font-medium">{title}</p>
-      <p className="mt-1 text-xs opacity-90">Gagal dimuat — ini <span className="font-medium">bukan</span> data kosong. {message ?? ""}</p>
-      <a href="" className="mt-2 inline-flex min-h-[40px] items-center rounded-lg border border-current px-3 py-2 text-xs font-medium underline-offset-2 hover:underline">Coba lagi</a>
+    <div className="min-w-0 rounded-xl border border-danger/30 bg-surface p-4 text-ink" role="alert">
+      <p className="break-words text-sm font-medium text-danger">{title}</p>
+      <p className="mt-1 break-words text-xs text-muted-foreground">Gagal dimuat — ini <span className="font-medium">bukan</span> data kosong. {message ?? ""}</p>
+      <a href="" className="mt-2 inline-flex min-h-[44px] items-center rounded-lg border border-danger/40 px-3 py-2 text-xs font-medium text-danger underline-offset-2 hover:bg-muted hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">Coba lagi</a>
     </div>
   );
 }

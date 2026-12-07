@@ -4,7 +4,7 @@
  * Network-only for navigations; offline fallback only on navigation failure.
  * No forced reload/skipWaiting on install (avoid disrupting focus/journal). */
 
-const VERSION = "cf85e65e91ad2f56";
+const VERSION = "4820bd6e14557167";
 const STATIC_CACHE = `daynest-static-${VERSION}`;
 const OFFLINE_URL = "/offline";
 
