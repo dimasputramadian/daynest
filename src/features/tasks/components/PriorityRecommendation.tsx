@@ -42,7 +42,7 @@ export function PriorityRecommendation({
   return (
     <div className={cn("rounded-xl border border-border bg-muted/40 p-3", className)}>
       <p className="flex items-center gap-1.5 text-xs font-semibold text-ink">
-        <Sparkles className="h-3.5 w-3.5 text-[#5e6e4f] dark:text-[#93a57e]" aria-hidden />
+        <Sparkles className="h-3.5 w-3.5 text-accent" aria-hidden />
         Bantu tentukan prioritas
       </p>
 

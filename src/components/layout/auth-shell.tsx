@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import Link from "next/link";
+import { NestMark } from "@/components/brand/nest-mark";
 
 export function AuthShell({
   title,
@@ -20,10 +21,11 @@ export function AuthShell({
             <span aria-hidden="true">←</span> Kembali ke beranda
           </Link>
           <div className="mt-10 max-w-md">
-            <Link href="/" className="font-serif text-2xl tracking-tight text-[#354839] dark:text-[#b3c4a1]">
+            <Link href="/" className="font-serif text-2xl tracking-tight text-primary">
+              <NestMark className="mr-2 inline-block h-6 w-6 align-[-5px]" />
               daynest
             </Link>
-            <p className="mt-6 text-xs font-semibold uppercase tracking-[0.14em] text-[#5e6e4f] dark:text-[#93a57e]">Ruang kerja yang tenang</p>
+            <p className="mt-6 text-xs font-semibold uppercase tracking-[0.14em] text-accent">Ruang kerja yang tenang</p>
             <h1 className="mt-3 font-serif text-4xl leading-[1.1] tracking-tight text-ink sm:text-5xl">{title}</h1>
             <p className="mt-4 text-base leading-7 text-muted-foreground">{description}</p>
             <div className="mt-8">{children}</div>
@@ -31,8 +33,8 @@ export function AuthShell({
           </div>
         </div>
 
-        <div className="relative hidden border-l border-border bg-[#e7ecdf] px-10 py-12 text-[#243128] dark:bg-[#243128] dark:text-[#eceae0] lg:flex lg:flex-col lg:justify-between">
-          <div className="absolute inset-0 opacity-40 [background-image:radial-gradient(circle_at_1px_1px,#8b9d77_1px,transparent_0)] [background-size:28px_28px]" aria-hidden="true" />
+        <div className="relative hidden border-l border-border bg-secondary px-10 py-12 text-primary dark:bg-[var(--dn-forest-900)] dark:text-ink lg:flex lg:flex-col lg:justify-between">
+          <div className="absolute inset-0 opacity-40 [background-image:radial-gradient(circle_at_1px_1px,var(--accent)_1px,transparent_0)] [background-size:28px_28px]" aria-hidden="true" />
           <div className="relative">
             <div className="inline-flex items-center gap-3">
               <NestMark className="h-10 w-10" />
@@ -41,15 +43,15 @@ export function AuthShell({
             <p className="mt-16 max-w-sm font-serif text-4xl leading-tight tracking-tight">
               Satu hal pada satu waktu sudah cukup.
             </p>
-            <p className="mt-5 max-w-sm text-base leading-7 text-[#3f5745] dark:text-[#c3cbbf]">
+            <p className="mt-5 max-w-sm text-base leading-7 text-muted-foreground">
               Rencanakan hari, kerjakan dengan fokus, lalu beri ruang untuk berhenti tanpa rasa bersalah.
             </p>
           </div>
           <div className="relative flex items-end justify-between gap-6">
-            <div className="max-w-xs text-sm leading-6 text-[#4f6b55] dark:text-[#a6b0a3]">
+            <div className="max-w-xs text-sm leading-6 text-muted-foreground">
               Data pribadi kamu tetap milik kamu. Admin tidak memiliki akses ke task atau jurnal pribadi.
             </div>
-            <LeafIllustration className="h-40 w-40 shrink-0 text-[#5e6e4f] dark:text-[#93a57e]" />
+            <LeafIllustration className="h-40 w-40 shrink-0 text-accent" />
           </div>
         </div>
       </div>
@@ -57,16 +59,7 @@ export function AuthShell({
   );
 }
 
-function NestMark({ className }: { className?: string }) {
-  return (
-    <svg viewBox="0 0 64 64" fill="none" className={className} aria-hidden="true">
-      <path d="M14 30c8 8 28 8 36 0" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" />
-      <path d="M10 38c10 10 34 10 44 0" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" />
-      <path d="M18 22c7 6 21 6 28 0" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" />
-      <circle cx="32" cy="34" r="4.5" fill="#e6d5a9" />
-    </svg>
-  );
-}
+// NestMark is shared from @/components/brand/nest-mark.
 
 function LeafIllustration({ className }: { className?: string }) {
   return (

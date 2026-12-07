@@ -41,7 +41,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
     <AdminShell displayName={profile.display_name || "Admin"} email={user.email ?? ""}>
       <div className="mx-auto max-w-6xl">
         <PageEnter immediate>
-          <p className="text-xs font-semibold uppercase tracking-[0.14em] text-[#5e6e4f] dark:text-[#93a57e]">Feedback</p>
+          <p className="text-xs font-semibold uppercase tracking-[0.14em] text-accent">Feedback</p>
           <h1 className="mt-1 font-serif text-3xl tracking-tight text-ink">Feedback Management</h1>
           <p className="mt-2 text-sm text-muted-foreground">Feedback yang dikirim pengguna. Teks aman (tanpa raw HTML). Ubah status; catatan admin opsional. Konfirmasi sebelum tindakan.</p>
           <p className="mt-1 max-w-2xl text-xs text-muted-foreground">Sampaikan balasan singkat lewat catatan, lalu perbarui status. Filter + cari untuk meninjau yang masih baru.</p>

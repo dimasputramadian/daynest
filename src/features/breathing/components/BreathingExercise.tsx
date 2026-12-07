@@ -32,10 +32,10 @@ import {
   type DurationMinutes,
 } from "@/features/breathing/breathing-engine";
 import { useBreathingSession } from "@/features/breathing/use-breathing-session";
-import { usePrefersReducedMotion } from "@/features/breathing/use-prefers-reduced-motion";
 import { BreathingOrb } from "@/features/breathing/components/BreathingOrb";
 import { trackEvent } from "@/features/analytics/track";
 import { FeatureIntro } from "@/components/layout/feature-intro";
+import type { ReducedMotionPreference } from "@/types/database";
 
 const SAFETY_COPY =
   "Berhenti jika merasa pusing, sesak, atau tidak nyaman. Jangan lakukan latihan ini saat mengemudi atau melakukan aktivitas yang membutuhkan perhatian penuh. Daynest bukan pengganti bantuan profesional.";
@@ -51,18 +51,19 @@ const actionBtn =
 const chipBtn =
   "inline-flex min-h-[44px] items-center justify-center rounded-lg border px-3 py-2 text-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring";
 
-export function BreathingExercise() {
+export function BreathingExercise({ reducedMotion = "system" }: { reducedMotion?: ReducedMotionPreference } = {}) {
   return (
-    <MotionPreferences preference="system">
+    <MotionPreferences preference={reducedMotion}>
       <BreathingExerciseInner />
     </MotionPreferences>
   );
 }
 
 function BreathingExerciseInner() {
-  const reduceApp = useEffectiveReducedMotion();
-  const reduceSystem = usePrefersReducedMotion();
-  const reduce = reduceApp || reduceSystem;
+  // `MotionPreferences` already combines app preference (system/on/off) with
+  // system `prefers-reduced-motion`. Do not OR raw system reduce on top, which
+  // would prevent explicit app "off" (`.motion-full`) from restoring motion.
+  const reduce = useEffectiveReducedMotion();
 
   const [techniqueId, setTechniqueId] = useState<BreathingTechniqueId>(DEFAULT_TECHNIQUE_ID);
   const [durationMinutes, setDurationMinutes] = useState<DurationMinutes>(DEFAULT_DURATION_MINUTES);
@@ -167,7 +168,7 @@ function BreathingExerciseInner() {
             <span className="hidden sm:inline">Keluar</span>
           </Link>
         </IconTooltip>
-        <span className="text-xs font-semibold uppercase tracking-[0.16em] text-[#5e6e4f] dark:text-[#93a57e]">Breathe</span>
+        <span className="text-xs font-semibold uppercase tracking-[0.16em] text-accent">Breathe</span>
         <IconTooltip label={fullscreen ? "Keluar layar penuh" : "Masuk layar penuh"}>
           <button
             type="button"
@@ -205,7 +206,11 @@ function BreathingExerciseInner() {
                 <p className="font-serif text-2xl tracking-tight text-ink sm:text-3xl">{phaseLabel}</p>
                 <p className="mt-1 text-sm text-muted-foreground">{phaseHint}</p>
                 <p className="mt-1 text-xs text-muted-foreground">
-                  Tahan sebentar <span className="font-medium">jika nyaman</span> — tidak wajib.
+                  {techniqueId === "box" ? (
+                    <>Tahan napas bersifat opsional. Tahan sebentar jika nyaman.</>
+                  ) : (
+                    <>Tidak ada hold. Ikuti ritme yang nyaman; tidak wajib memaksa diri.</>
+                  )}
                 </p>
               </div>
 

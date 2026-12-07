@@ -8,6 +8,7 @@ import { getTodayContext, loadTasks } from "@/features/tasks/data";
 import { isOverdue, isTodayTask, isInboxTask, todayInTimeZone, compareDateOnly } from "@/features/tasks/time";
 import type { Task } from "@/features/tasks/types";
 import { PageEnter, StaggerGroup, StaggerItem } from "@/components/motion/page-enter";
+import { FeatureIntro } from "@/components/layout/feature-intro";
 
 export const metadata: Metadata = { title: "Today" };
 
@@ -52,12 +53,12 @@ export default async function TodayPage() {
   return (
     
       <PageEnter className="mx-auto max-w-4xl" immediate>
-        <p className="text-xs font-semibold uppercase tracking-[0.14em] text-[#5e6e4f] dark:text-[#93a57e]">Today</p>
+        <p className="text-xs font-semibold uppercase tracking-[0.14em] text-accent">Today</p>
         <h1 className="mt-3 font-serif text-4xl tracking-tight text-ink sm:text-5xl">{getGreeting(timezone)}, {name}.</h1>
         <p className="mt-3 text-base text-muted-foreground">{formatLongDate(today)} · <span className="text-xs">{timezone}</span></p>
-        <p className="mt-2 max-w-2xl text-sm leading-6 text-muted-foreground">
+        <FeatureIntro className="mt-2 max-w-2xl">
           Ruang tenang untuk melihat yang penting hari ini. Pilih satu fokus kecil, lanjutkan yang tertunda, dan beristirahatlah tanpa tekanan.
-        </p>
+        </FeatureIntro>
 
         {loadError ? (
           <div role="alert" className="mt-6 rounded-xl border border-danger/30 bg-danger/5 px-5 py-4 text-sm text-danger">

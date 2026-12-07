@@ -17,12 +17,8 @@ export function AnalyticsTracker({ feature }: { feature?: string }) {
     // do NOT track on every rerender; only on route change
   }, [pathname, feature]);
 
-  // PRD `pwa_install_completed`; no over-tracking; fire-and-forget.
-  useEffect(() => {
-    const onInstalled = () => trackEvent("pwa_install_completed", { id: "pwa_install", route: pathname, feature: "pwa" });
-    window.addEventListener("appinstalled", onInstalled);
-    return () => window.removeEventListener("appinstalled", onInstalled);
-  }, [pathname]);
+  // pwa_install_completed dicatat sekali oleh handler `appinstalled` nyata di usePwaInstall.
+  // Tracker ini tidak menduplikasi event tersebut.
 
   return null;
 }

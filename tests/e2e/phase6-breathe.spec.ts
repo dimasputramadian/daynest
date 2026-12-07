@@ -18,13 +18,16 @@ test.describe("Phase 6 Breathe — public + controls", () => {
     await expect(page.getByText(/Berhenti jika merasa pusing/i)).toBeVisible();
   });
 
-  test("techniques + durations; Box disabled; no forced hold", async ({ page }) => {
+  test("techniques + durations; Box enabled with optional holds; no forced hold", async ({ page }) => {
     await page.goto("/breathe");
     await expect(page.getByRole("radio", { name: /Pernapasan Lembut/ })).toBeChecked();
     await expect(page.getByRole("radio", { name: /Pernapasan Rileks/ })).toBeVisible();
-    await expect(page.getByRole("radio", { name: /Pernapasan Kotak/ })).toBeDisabled();
+    const box = page.getByRole("radio", { name: /Pernapasan Kotak/ });
+    await expect(box).toBeEnabled();
+    await box.click();
+    await expect(box).toBeChecked();
+    await expect(page.getByText(/Tahan napas bersifat opsional/i)).toBeVisible();
     for (const d of ["1 menit", "3 menit", "5 menit"]) await expect(page.getByRole("radio", { name: d })).toBeVisible();
-    await expect(page.getByRole("radio", { name: "3 menit" })).toBeChecked();
   });
 
   test("start / pause / resume / selesai / ulangi; no double session", async ({ page }) => {

@@ -1,13 +1,10 @@
-import { requireAuth } from "@/lib/auth/session";
-import { PhasePlaceholder } from "@/components/layout/placeholders";
+import type { Metadata } from "next";
+import { loadSettingsData } from "@/features/settings/data";
+import { SettingsShell } from "@/features/settings/components/SettingsShell";
+
+export const metadata: Metadata = { title: "Settings" };
 
 export default async function Page() {
-  await requireAuth();
-  return (
-    <PhasePlaceholder
-      eyebrow="Settings"
-      title="Settings"
-      description="Sesuaikan profil, preferensi tampilan, waktu, suara, dan kenyamanan. Perubahan yang tersimpan berlaku untuk ruang kerja harianmu."
-    />
-  );
+  const data = await loadSettingsData();
+  return <SettingsShell data={data} />;
 }

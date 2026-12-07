@@ -43,7 +43,7 @@ export function JournalPageClient({
         />
         <div className="absolute inset-0 bg-canvas/80 dark:bg-canvas/85" aria-hidden="true" />
         <div className="relative z-10">
-          <p className="text-xs font-semibold uppercase tracking-[0.14em] text-[#5e6e4f] dark:text-[#93a57e]">Journal</p>
+          <p className="text-xs font-semibold uppercase tracking-[0.14em] text-accent">Journal</p>
           <h1 className="mt-3 font-serif text-4xl tracking-tight text-ink sm:text-5xl">Journal</h1>
           <p className="mt-2 text-sm text-muted-foreground">Satu halaman, satu langkah untuk memahami dirimu. Ruang ini milikmu. Tidak harus sempurna. Tulis saja.</p>
           <p className="mt-1 text-[11px] text-muted-foreground">Hanya kamu yang dapat membaca ini. Tidak ada AI. · hari ini {today}</p>

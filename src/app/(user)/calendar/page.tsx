@@ -34,7 +34,7 @@ export default async function Page() {
 
   return loadError ? (
     <div className="mx-auto max-w-4xl">
-      <p className="text-xs font-semibold uppercase tracking-[0.14em] text-[#5e6e4f] dark:text-[#93a57e]">Calendar</p>
+      <p className="text-xs font-semibold uppercase tracking-[0.14em] text-accent">Calendar</p>
       <h1 className="mt-3 font-serif text-4xl tracking-tight text-ink">Kalender gagal dimuat</h1>
       <div role="alert" className="mt-6 rounded-xl border border-danger/30 bg-danger/5 px-5 py-4 text-sm text-danger">{loadError}</div>
     </div>

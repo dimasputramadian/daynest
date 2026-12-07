@@ -51,18 +51,23 @@ describe("Phase 6 - techniques", () => {
     ]);
   });
 
-  it("Box Breathing present but DISABLED pending safety review (holds breath)", () => {
+  it("Box Breathing enabled after safety review (holds optional, 4-4-4-4)", () => {
     const box = getTechnique("box");
-    expect(box.available).toBe(false);
+    expect(box.available).toBe(true);
     expect(box.holdsBreath).toBe(true);
-    expect(box.phases.map((p) => p.kind)).toEqual(["inhale", "hold", "exhale", "holdAfter"]);
-    expect(AVAILABLE_TECHNIQUES.map((t) => t.id)).not.toContain("box");
-    expect(AVAILABLE_TECHNIQUES.map((t) => t.id)).toEqual(["gentle", "relaxed"]);
+    expect(box.phases).toEqual([
+      { kind: "inhale", durationMs: 4000 },
+      { kind: "hold", durationMs: 4000 },
+      { kind: "exhale", durationMs: 4000 },
+      { kind: "holdAfter", durationMs: 4000 },
+    ]);
+    expect(AVAILABLE_TECHNIQUES.map((t) => t.id)).toEqual(["gentle", "relaxed", "box"]);
   });
 
-  it("never resolves a disabled technique to an available one", () => {
-    expect(resolveAvailableTechnique("box").id).toBe("gentle");
+  it("resolves techniques by id and keeps gentle as fallback", () => {
+    expect(resolveAvailableTechnique("box").id).toBe("box");
     expect(resolveAvailableTechnique("relaxed").id).toBe("relaxed");
+    expect(resolveAvailableTechnique("gentle").id).toBe("gentle");
   });
 
   it("getTechnique falls back to gentle for unknown id", () => {
@@ -70,8 +75,12 @@ describe("Phase 6 - techniques", () => {
     expect(getTechnique("nope").id).toBe("gentle");
   });
 
-  it("no available technique forces holding the breath", () => {
-    expect(AVAILABLE_TECHNIQUES.every((t) => !t.holdsBreath)).toBe(true);
+  it("techniques with holds mark holdsBreath and holds remain optional by copy/UX", () => {
+    expect(getTechnique("gentle").holdsBreath).toBe(false);
+    expect(getTechnique("relaxed").holdsBreath).toBe(false);
+    expect(getTechnique("box").holdsBreath).toBe(true);
+    // default remains gentle (no holds)
+    expect(getTechnique("gentle").id).toBe("gentle");
   });
 
   it("cycle duration sums phases", () => {

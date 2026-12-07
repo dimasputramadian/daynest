@@ -22,7 +22,7 @@ export default async function Page() {
   return (
     
       <div className="mx-auto max-w-3xl">
-        <p className="text-xs font-semibold uppercase tracking-[0.14em] text-[#5e6e4f] dark:text-[#93a57e]">Brain Dump</p>
+        <p className="text-xs font-semibold uppercase tracking-[0.14em] text-accent">Brain Dump</p>
         <h1 className="mt-3 font-serif text-4xl tracking-tight text-ink sm:text-5xl">Kosongkan pikiranmu</h1>
         <div className="mt-5">
           <JournalEditor mode="brain_dump" entryType="brain_dump" categories={categories} today={today} backHref="/journal" autoSave={false} />

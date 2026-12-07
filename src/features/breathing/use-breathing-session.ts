@@ -8,6 +8,7 @@ import {
   createIdleSession,
   durationMsForMinutes,
   getTechnique,
+  ORB_IDLE_SCALE,
   orbScale,
   pauseSession,
   PHASE_LABEL,
@@ -93,7 +94,7 @@ export function useBreathingSession(reduceMotion: boolean): BreathingSessionApi 
 
   const clearOrb = useCallback(() => {
     const el = orbRef.current;
-    if (el) el.style.transform = "";
+    if (el) el.style.transform = reduceRef.current ? `scale(${ORB_IDLE_SCALE})` : "";
   }, []);
 
   const writeOrb = useCallback((now: number) => {

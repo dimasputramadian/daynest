@@ -45,7 +45,7 @@ export function FocusShell(props: {
 }
 
 function FocusShellInner({
-  userId, isAuthenticated, sound, pomodoro, tasks, initialTaskId,
+  userId, isAuthenticated, sound, pomodoro: pomodoroDefaults, tasks, initialTaskId,
 }: {
   userId: string | null; isAuthenticated: boolean; sound: SoundPrefs; pomodoro: PomodoroSettings; tasks: Task[]; initialTaskId?: string | null;
 }) {
@@ -54,8 +54,9 @@ function FocusShellInner({
 
   const initialTitle = tasks.find((t) => t.id === initialTaskId)?.title ?? null;
 
-  const timer = useFocusTimer({ userId, isAuthenticated, sound, pomodoro, initialTaskId: initialTaskId ?? null, initialTaskTitle: initialTitle });
+  const timer = useFocusTimer({ userId, isAuthenticated, sound, pomodoro: pomodoroDefaults, initialTaskId: initialTaskId ?? null, initialTaskTitle: initialTitle });
   const { session, snapshot, restored } = timer;
+  const pomodoro = timer.pomodoro;
 
   const [hideChrome, setHideChrome] = useState(false);
   const [fullscreen, setFullscreen] = useState(false);
@@ -148,6 +149,15 @@ function FocusShellInner({
 
   useEffect(() => { document.title = title; return () => { document.title = "Daynest"; }; }, [title]);
 
+
+  // SW update guard: jangan reload/update saat sesi fokus aktif/paused.
+  useEffect(() => {
+    const active = snapshot.status === "running" || snapshot.status === "paused";
+    if (active) document.documentElement.dataset.daynestFocusActive = "1";
+    else delete document.documentElement.dataset.daynestFocusActive;
+    return () => { delete document.documentElement.dataset.daynestFocusActive; };
+  }, [snapshot.status]);
+
   return (
     <div ref={rootRef} className={cn("focus-shell min-h-screen bg-canvas text-ink", hideChrome && "focus-chrome-hidden", fullscreen && "fixed inset-0 z-50 overflow-auto bg-canvas")}>
       {/* top bar */}
@@ -192,7 +202,7 @@ function FocusShellInner({
 
       <main className="mx-auto flex max-w-3xl flex-col items-center px-4 pb-28 pt-8 sm:px-6">
         {/* session label */}
-        <p className="text-xs font-semibold uppercase tracking-[0.16em] text-[#5e6e4f] dark:text-[#93a57e]">{sessionLabel}</p>
+        <p className="text-xs font-semibold uppercase tracking-[0.16em] text-accent">{sessionLabel}</p>
         <p className="mx-auto mt-1 max-w-lg text-center text-xs text-muted-foreground">
           {timer.mode === "pomodoro"
             ? "Satu pekerjaan, interval fokus ringan. Istirahat juga bagian proses."
@@ -286,9 +296,9 @@ function FocusShellInner({
             ) : null}
             {isRunning ? <Button variant="secondary" onClick={timer.pause} className="min-h-[48px]"><Pause className="h-4 w-4" /> Pause</Button> : null}
             {isPaused ? <Button onClick={timer.resume} className="min-h-[48px]"><Play className="h-4 w-4" /> Resume</Button> : null}
-            {isActive ? <Button variant="outline" onClick={() => { timer.stop(); toast.info("Sesi dihentikan. Kamu bisa mulai lagi kapan saja."); }} className="min-h-[48px]"><Square className="h-4 w-4" /> Stop</Button> : null}
-            {!isStopwatch && isActive ? <Button variant="outline" onClick={() => { timer.skip(); toast.info("Sesi dilewati."); }} className="min-h-[48px]"><SkipForward className="h-4 w-4" /> Skip</Button> : null}
-            <Button variant="outline" onClick={() => { timer.reset(); toast.info("Timer diatur ulang."); }} className="min-h-[48px]"><RotateCcw className="h-4 w-4" /> Reset</Button>
+            {isActive ? <Button variant="outline" onClick={() => { if (timer.stop()) toast.success("Sesi dihentikan. Kamu bisa mulai lagi kapan saja."); }} className="min-h-[48px]"><Square className="h-4 w-4" /> Stop</Button> : null}
+            {!isStopwatch && isActive ? <Button variant="outline" onClick={() => { timer.skip(); toast.success("Sesi dilewati."); }} className="min-h-[48px]"><SkipForward className="h-4 w-4" /> Skip</Button> : null}
+            <Button variant="outline" onClick={() => { timer.reset(); toast.success("Timer diatur ulang."); }} className="min-h-[48px]"><RotateCcw className="h-4 w-4" /> Reset</Button>
           </div>
         </div>
       </main>
@@ -395,7 +405,7 @@ function SoundControl({ enabled, volume, onChange, onPreview }: { enabled: boole
       </IconTooltip>
       <label className="hidden items-center gap-1 sm:inline-flex">
         <span className="sr-only">Volume suara</span>
-        <input type="range" min={0} max={100} value={Math.round(volume * 100)} aria-label="Volume suara" title={`Volume ${Math.round(volume * 100)}%`} onChange={(e) => onChange({ enabled, volume: Number(e.target.value) / 100 })} className="w-20 accent-[#354839]" />
+        <input type="range" min={0} max={100} value={Math.round(volume * 100)} aria-label="Volume suara" title={`Volume ${Math.round(volume * 100)}%`} onChange={(e) => onChange({ enabled, volume: Number(e.target.value) / 100 })} className="w-20 accent-[var(--primary)]" />
       </label>
       <IconTooltip label="Coba suara timer" className="hidden sm:inline-flex">
         <button type="button" onClick={() => onPreview()} aria-label="Coba suara timer" className={iconBtn}><Play className="h-3.5 w-3.5" /></button>

@@ -31,7 +31,7 @@ export interface BreathingTechnique {
   description: string;
   /** Repeating phases for one cycle. */
   phases: BreathingPhase[];
-  /** Available to users right now. Box is disabled pending safety review (PRD BR-37, DESIGN V-10/O-09). */
+  /** Whether users can select this technique. */
   available: boolean;
   /** Whether any phase asks the user to hold their breath. Holding is always optional. */
   holdsBreath: boolean;
@@ -41,7 +41,7 @@ export const TECHNIQUES: readonly BreathingTechnique[] = [
   {
     id: "gentle",
     label: "Pernapasan Lembut",
-    description: "Tarik dan hembuskan perlahan, tanpa menahan napas.",
+    description: "Tarik dan hembuskan perlahan, tanpa menahan napas. Cocok untuk mulai.",
     phases: [
       { kind: "inhale", durationMs: 4000 },
       { kind: "exhale", durationMs: 4000 },
@@ -52,7 +52,7 @@ export const TECHNIQUES: readonly BreathingTechnique[] = [
   {
     id: "relaxed",
     label: "Pernapasan Rileks",
-    description: "Tarik 4 detik, hembuskan 6 detik untuk menenangkan diri.",
+    description: "Tarik 4 detik, hembuskan 6 detik. Hembusan lebih panjang membantu tubuh melambat.",
     phases: [
       { kind: "inhale", durationMs: 4000 },
       { kind: "exhale", durationMs: 6000 },
@@ -63,14 +63,16 @@ export const TECHNIQUES: readonly BreathingTechnique[] = [
   {
     id: "box",
     label: "Pernapasan Kotak",
-    description: "Tarik, tahan, hembuskan, tahan. Belum tersedia sampai peninjauan keamanan.",
+    description: "Tarik 4 detik, tahan 4 detik jika nyaman, hembuskan 4 detik, jeda 4 detik jika nyaman.",
     phases: [
       { kind: "inhale", durationMs: 4000 },
       { kind: "hold", durationMs: 4000 },
       { kind: "exhale", durationMs: 4000 },
       { kind: "holdAfter", durationMs: 4000 },
     ],
-    available: false,
+    // Safety review (PRD BR-37): enabled with conservative guidance, holds explicitly optional,
+    // stop-always control, dizziness/unsafe-activity warning, no medical claims, no forced rhythm.
+    available: true,
     holdsBreath: true,
   },
 ];

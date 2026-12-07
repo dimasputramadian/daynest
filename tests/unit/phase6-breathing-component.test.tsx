@@ -52,9 +52,8 @@ describe("Phase 6 - BreathingExercise rendering", () => {
     // available techniques
     expect(getRadio(/Pernapasan Lembut/)).toBeInTheDocument();
     expect(getRadio(/Pernapasan Rileks/)).toBeInTheDocument();
-    // box disabled pending safety review
     const box = getRadio(/Pernapasan Kotak/);
-    expect(box).toBeDisabled();
+    expect(box).toBeEnabled();
 
     // durations 1/3/5
     expect(getRadio(/1 menit/)).toBeInTheDocument();
@@ -127,11 +126,11 @@ describe("Phase 6 - controls state machine", () => {
     expect(container.querySelectorAll(".breathe-orb-circles").length).toBe(1);
   });
 
-  it("box cannot be selected", () => {
+  it("box can be selected and shows optional-hold note", () => {
     render(<BreathingExercise />);
     fireEvent.click(getRadio(/Pernapasan Kotak/));
-    expect(getRadio(/Pernapasan Lembut/)).toHaveAttribute("aria-checked", "true");
-    expect(getRadio(/Pernapasan Kotak/)).toHaveAttribute("aria-checked", "false");
+    expect(getRadio(/Pernapasan Kotak/)).toHaveAttribute("aria-checked", "true");
+    expect(screen.getByText(/Tahan napas bersifat opsional/i)).toBeInTheDocument();
   });
 
   it("duration selection 1/3/5 updates selection", () => {

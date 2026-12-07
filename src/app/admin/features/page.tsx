@@ -51,7 +51,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
     <AdminShell displayName={profile.display_name || "Admin"} email={user.email ?? ""}>
       <div className="mx-auto max-w-6xl">
         <PageEnter immediate>
-          <p className="text-xs font-semibold uppercase tracking-[0.14em] text-[#5e6e4f] dark:text-[#93a57e]">Feature Usage</p>
+          <p className="text-xs font-semibold uppercase tracking-[0.14em] text-accent">Feature Usage</p>
           <h1 className="mt-1 font-serif text-3xl tracking-tight text-ink">Penggunaan fitur</h1>
           <p className="mt-2 text-sm text-muted-foreground">Agregat per event & fitur. Event whitelist PRD FR-26. Tidak ada judul/isi task, jurnal, Brain Dump, nama task, atau data sensitif.</p>
           <p className="mt-1 max-w-2xl text-xs text-muted-foreground">Pahami fitur yang benar-benar dipakai. Bila belum ada event, halaman kosong—bukan angka palsu.</p>

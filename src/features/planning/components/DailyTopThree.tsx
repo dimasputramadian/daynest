@@ -160,7 +160,7 @@ export function DailyTopThree({
     <section aria-labelledby="daily-top-three-heading" className="rounded-[20px] border border-border bg-surface px-5 py-5">
       <div className="flex flex-wrap items-start justify-between gap-2">
         <div>
-          <p className="text-xs font-semibold uppercase tracking-[0.14em] text-[#5e6e4f] dark:text-[#93a57e]">Fokus hari ini</p>
+          <p className="text-xs font-semibold uppercase tracking-[0.14em] text-accent">Fokus hari ini</p>
           <h2 id="daily-top-three-heading" className="mt-1 font-serif text-xl tracking-tight text-ink">Daily Top Three</h2>
           <p className="mt-1 text-xs text-muted-foreground">
             Pilih maksimal tiga task utama untuk hari ini. Tidak wajib tiga. Tidak mengubah prioritas task. Tanpa skor produktivitas. Bantu fokus pada hal yang paling berarti, sisanya bisa nanti.

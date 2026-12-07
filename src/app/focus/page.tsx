@@ -35,6 +35,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
 
   let sound = { enabled: true, volume: 0.6 };
   let reducedMotion: ReducedMotionPreference = "system";
+  let pomodoro: PomodoroSettings = { ...DEFAULT_POMODORO };
 
   let tasks: Task[] = [];
 
@@ -45,7 +46,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
       const [prefsRes, taskRowsRes] = await Promise.all([
         supabase
           .from("user_preferences")
-          .select("timer_sound_enabled, timer_sound_volume, reduced_motion, timezone")
+          .select("timer_sound_enabled, timer_sound_volume, reduced_motion, timezone, default_focus_minutes, default_short_break_minutes, default_long_break_minutes")
           .eq("user_id", user.id)
           .maybeSingle(),
         supabase
@@ -60,6 +61,12 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
       const prefs = prefsRes.data;
       sound = { enabled: toBool(prefs?.timer_sound_enabled, true), volume: toNum(prefs?.timer_sound_volume, 0.6, 0, 1) };
       reducedMotion = prefs?.reduced_motion ?? "system";
+      pomodoro = {
+        focusSeconds: toNum(prefs?.default_focus_minutes, 25, 1, 120) * 60,
+        shortBreakSeconds: toNum(prefs?.default_short_break_minutes, 5, 1, 60) * 60,
+        longBreakSeconds: toNum(prefs?.default_long_break_minutes, 15, 1, 60) * 60,
+        sessionsBeforeLongBreak: DEFAULT_POMODORO.sessionsBeforeLongBreak,
+      };
 
       const taskRows = taskRowsRes.data ?? [];
       const catIds = [...new Set(taskRows.map((t) => t.category_id).filter((x): x is string => Boolean(x)))];
@@ -80,7 +87,6 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
     } catch { /* focus still works without tasks/prefs */ }
   }
 
-  const pomodoro: PomodoroSettings = { ...DEFAULT_POMODORO };
   // keep initialTask only if it matches an owned task
   const initialTaskId = taskParam && tasks.some((t) => t.id === taskParam) ? taskParam : null;
 

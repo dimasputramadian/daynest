@@ -54,7 +54,7 @@ export function TaskDetailClient({ task, categories }: { task: Task; categories:
       <div className="rounded-xl border border-border bg-surface p-5">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div className="min-w-0">
-            <p className="text-xs font-semibold uppercase tracking-[0.14em] text-[#5e6e4f] dark:text-[#93a57e]">Task Detail</p>
+            <p className="text-xs font-semibold uppercase tracking-[0.14em] text-accent">Task Detail</p>
             <h1 className="mt-2 font-serif text-3xl tracking-tight text-ink">{task.title}</h1>
             <div className="mt-2 flex flex-wrap items-center gap-1.5 text-[11px]">
               {task.category ? (

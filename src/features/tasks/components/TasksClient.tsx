@@ -163,7 +163,7 @@ export function TasksClient({
       {/* header */}
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <p className="text-xs font-semibold uppercase tracking-[0.14em] text-[#5e6e4f] dark:text-[#93a57e]">Tasks</p>
+          <p className="text-xs font-semibold uppercase tracking-[0.14em] text-accent">Tasks</p>
           <h1 className="mt-3 font-serif text-4xl tracking-tight text-ink sm:text-5xl">Manajemen Tugas</h1>
           <p className="mt-2 text-sm text-muted-foreground">
             {today ? <>Hari ini <span className="tabular-nums">{formatDateOnly(today)}</span> · </> : null}
@@ -299,7 +299,7 @@ export function TasksClient({
           </select>
 
           <label className="flex items-center gap-2 text-sm text-muted-foreground">
-            <input type="checkbox" checked={filterOverdue} onChange={(e) => { setFilterOverdue(e.target.checked); resetPage(); }} className="h-4 w-4 rounded accent-[#354839]" />
+            <input type="checkbox" checked={filterOverdue} onChange={(e) => { setFilterOverdue(e.target.checked); resetPage(); }} className="h-4 w-4 rounded accent-[var(--primary)]" />
             Terlambat
           </label>
         </div>

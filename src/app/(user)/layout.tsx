@@ -35,6 +35,7 @@ export default async function UserAreaLayout({ children }: { children: React.Rea
         displayName={profile.display_name || "Pengguna"}
         email={user.email ?? ""}
         isAdmin={profile.role === "admin"}
+        avatarUrl={profile.avatar_url}
       >
         {children}
       </UserShell>

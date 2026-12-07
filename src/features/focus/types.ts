@@ -1,4 +1,4 @@
-﻿// Phase 4 �?" Focus Mode types. No `any`. Serializable.
+﻿// Phase 4 - Focus Mode types. No `any`. Serializable.
 
 export const FOCUS_MODES = ["pomodoro", "custom", "stopwatch"] as const;
 export type FocusMode = (typeof FOCUS_MODES)[number];

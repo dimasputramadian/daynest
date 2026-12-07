@@ -93,7 +93,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
   return (
     <div className="mx-auto max-w-5xl">
       <PageEnter immediate>
-        <p className="text-xs font-semibold uppercase tracking-[0.14em] text-[#5e6e4f] dark:text-[#93a57e]">Productivity Review</p>
+        <p className="text-xs font-semibold uppercase tracking-[0.14em] text-accent">Productivity Review</p>
         <h1 className="mt-1 font-serif text-3xl tracking-tight text-ink sm:text-4xl">Refleksi produktivitas</h1>
         <p className="mt-2 max-w-2xl text-sm text-muted-foreground">
           Ringkasan data aktualmu. Bukan skor produktivitas, tanpa perbandingan dengan orang lain, tanpa penilaian. Beristirahat juga bagian dari proses.

@@ -32,6 +32,8 @@ export type UseFocusTimer = {
   completedOverlay: boolean;
   /** Latest sound preferences (single source of truth for sound UI + audio engine). */
   sound: SoundPrefs;
+  /** Current Pomodoro settings for new/idle sessions; active sessions are immutable. */
+  pomodoro: PomodoroSettings;
   /** A stuck active/paused DB session blocking a new start (authenticated only). */
   stuckSession: ActiveFocusSession | null;
   starting: boolean;
@@ -44,7 +46,7 @@ export type UseFocusTimer = {
   pause: () => void;
   resume: () => void;
   reset: () => void;
-  stop: () => void;
+  stop: () => boolean;
   skip: () => void;
   continueFocus: () => void;
   takeBreak: (type: SessionType) => void;
@@ -283,8 +285,9 @@ export function useFocusTimer(opts: UseFocusTimerOptions): UseFocusTimer {
 
   const stop = useCallback(() => {
     const now = Date.now(); const prev = sessionRef.current;
-    if (!prev || prev.status === "idle" || prev.status === "completed" || prev.status === "stopped") return;
+    if (!prev || prev.status === "idle" || prev.status === "completed" || prev.status === "stopped") return false;
     const next = stopSession(prev, now); commit(next); void recordFinished(next, "stopped", now); setCompletedOverlay(true); setTick(now);
+    return true;
   }, [commit, recordFinished]);
 
   const finish = useCallback(() => { setCompletedOverlay(false); commit(idleFor(sessionRef.current, sessionRef.current?.mode ?? "pomodoro", "focus")); clearPersistedSession(userId); }, [commit, idleFor, userId]);
@@ -401,7 +404,7 @@ export function useFocusTimer(opts: UseFocusTimerOptions): UseFocusTimer {
   }, [isAuthenticated]);
 
   return {
-    session, snapshot, mode, restored, completedOverlay, sound, stuckSession, starting,
+    session, snapshot, mode, restored, completedOverlay, sound, pomodoro, stuckSession, starting,
     setMode, setSessionType, setTask, setCustomSeconds, setPomodoro, start, pause, resume, reset, stop, skip,
     continueFocus, takeBreak, finish, setSound, previewSound, audio,
     continueStuckSession, cancelStuckSession, dismissStuckSession,

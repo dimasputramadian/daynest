@@ -77,6 +77,12 @@ export function JournalEditor({
     return () => window.removeEventListener("beforeunload", onBeforeUnload);
   }, [dirty]);
 
+  // SW update guard: expose unsaved state so PWAProvider never reloads mid-edit.
+  useEffect(() => {
+    document.documentElement.dataset.daynestUnsaved = dirty ? "1" : "0";
+    return () => { delete document.documentElement.dataset.daynestUnsaved; };
+  }, [dirty]);
+
   useEffect(() => () => { if (saveTimerRef.current) clearTimeout(saveTimerRef.current); }, []);
 
   // offline status

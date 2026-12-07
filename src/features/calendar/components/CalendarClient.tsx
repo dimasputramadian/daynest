@@ -54,7 +54,7 @@ export function CalendarClient({
       {/* header */}
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <p className="text-xs font-semibold uppercase tracking-[0.14em] text-[#5e6e4f] dark:text-[#93a57e]">Calendar</p>
+          <p className="text-xs font-semibold uppercase tracking-[0.14em] text-accent">Calendar</p>
           <h1 className="mt-3 font-serif text-4xl tracking-tight text-ink sm:text-5xl">Kalender</h1>
           <p className="mt-2 text-sm text-muted-foreground">
             Tanggal rencana <span className="font-medium">dot</span>; deadline <span className="font-medium">cincin</span>. Warna kategori + nama. Zona {timezone}.

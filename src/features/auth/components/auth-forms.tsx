@@ -26,7 +26,7 @@ function SubmitButton({ idle, pending }: { idle: string; pending: string }) {
 
 function FieldError({ message }: { message?: string }) {
   if (!message) return null;
-  return <p className="text-sm text-[#a8433a]">{message}</p>;
+  return <p className="text-sm text-danger">{message}</p>;
 }
 
 function FormMessage({ state }: { state: ActionState }) {
@@ -35,7 +35,7 @@ function FormMessage({ state }: { state: ActionState }) {
   return (
     <div
       role={isError ? "alert" : "status"}
-      className={`rounded-lg border px-4 py-3 text-sm ${isError ? "border-[#e3c0af] bg-[#fbeae7] text-[#8f4632]" : "border-[#c7d4bc] bg-[#e8f0e7] text-[#3e6b4a]"}`}
+      className={`rounded-lg border px-4 py-3 text-sm ${isError ? "border-danger/30 bg-error-bg text-danger" : "border-success/30 bg-success-bg text-success"}`}
     >
       {state.message}
     </div>

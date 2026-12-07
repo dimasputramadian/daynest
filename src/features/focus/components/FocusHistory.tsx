@@ -41,7 +41,7 @@ export function FocusHistory({ sessions, timezone, today }: { sessions: FocusSes
     <div className="mx-auto max-w-4xl">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <p className="text-xs font-semibold uppercase tracking-[0.14em] text-[#5e6e4f] dark:text-[#93a57e]">Focus</p>
+          <p className="text-xs font-semibold uppercase tracking-[0.14em] text-accent">Focus</p>
           <h1 className="mt-3 font-serif text-4xl tracking-tight text-ink sm:text-5xl">Focus History</h1>
           <p className="mt-2 text-sm text-muted-foreground">Sesi fokus milikmu. Tanpa penalti. Zona {timezone}.</p>
         </div>

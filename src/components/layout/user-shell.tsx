@@ -24,6 +24,9 @@ import { cn } from "@/lib/utils";
 import { ThemeToggle } from "@/components/layout/theme-toggle";
 import { signOutAction } from "@/features/auth/actions/auth-actions";
 import { IconTooltip } from "@/components/ui/icon-tooltip";
+import { PwaInstallMenuItem } from "@/features/pwa/PwaInstallMenuItem";
+import { NestMark } from "@/components/brand/nest-mark";
+import { UserAvatar } from "@/components/brand/user-avatar";
 
 type NavItem = { href: string; label: string; icon: React.ComponentType<{ className?: string }>; secondary?: boolean; adminOnly?: boolean };
 
@@ -52,11 +55,13 @@ export function UserShell({
   displayName,
   email,
   isAdmin,
+  avatarUrl,
 }: {
   children: React.ReactNode;
   displayName: string;
   email: string;
   isAdmin: boolean;
+  avatarUrl?: string | null;
 }) {
   const pathname = usePathname();
   const [collapsed, setCollapsed] = React.useState(false);
@@ -84,22 +89,26 @@ export function UserShell({
               <Menu className="h-5 w-5" />
             </button>
           </IconTooltip>
-          <Link href="/today" className="font-serif text-xl tracking-tight text-[#354839] dark:text-[#b3c4a1]">
+          <Link href="/today" className="font-serif text-xl tracking-tight text-primary">
+            <NestMark className="mr-1.5 inline-block h-5 w-5 align-[-4px]" />
             daynest
           </Link>
         </div>
         <div className="flex items-center gap-2">
           <ThemeToggle />
-          <UserMenuButton displayName={displayName} email={email} isAdmin={isAdmin} />
+          <UserMenuButton displayName={displayName} email={email} isAdmin={isAdmin} avatarUrl={avatarUrl} />
         </div>
       </header>
 
       {mobileOpen ? (
         <div className="fixed inset-0 z-40 lg:hidden" role="dialog" aria-modal="true" aria-label="Menu navigasi">
-          <button className="absolute inset-0 bg-[#292f29]/40" aria-label="Tutup menu" onClick={() => setMobileOpen(false)} />
+          <button className="absolute inset-0 bg-ink/40" aria-label="Tutup menu" onClick={() => setMobileOpen(false)} />
           <div className="absolute inset-y-0 left-0 flex h-dvh max-h-dvh w-[280px] flex-col border-r border-border bg-surface p-4 motion-safe:animate-in motion-safe:slide-in-from-left-2 motion-safe:fade-in duration-200">
             <div className="flex shrink-0 items-center justify-between">
-              <span className="font-serif text-2xl tracking-tight text-[#354839] dark:text-[#b3c4a1]">daynest</span>
+              <span className="inline-flex items-center gap-2 font-serif text-2xl tracking-tight text-primary">
+                <NestMark className="h-7 w-7" />
+                daynest
+              </span>
               <IconTooltip label="Tutup menu">
                 <button type="button" className="inline-flex h-10 w-10 items-center justify-center rounded-md text-muted-foreground hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring" aria-label="Tutup menu" onClick={() => setMobileOpen(false)}>
                   <X className="h-5 w-5" />
@@ -113,6 +122,7 @@ export function UserShell({
               {isAdmin ? <NavLink item={{ href: "/admin", label: "Admin", icon: Shield, secondary: true }} active={pathname.startsWith("/admin")} collapsed={false} onNavigate={() => setMobileOpen(false)} /> : null}
             </nav>
             <div className="shrink-0 border-t border-border pt-4">
+              <PwaInstallMenuItem onNavigate={() => setMobileOpen(false)} />
               <p className="truncate text-sm font-medium text-ink">{displayName}</p>
               <p className="truncate text-xs text-muted-foreground">{email}</p>
               <form action={signOutAction} className="mt-3">
@@ -129,10 +139,13 @@ export function UserShell({
         <aside className={cn("sticky top-0 hidden h-dvh shrink-0 overflow-x-hidden overflow-y-hidden border-r border-border bg-surface lg:flex lg:flex-col", collapsed ? "w-[76px]" : "w-[264px]")}>
           <div className={cn("flex h-16 shrink-0 items-center border-b border-border px-4", collapsed ? "justify-center" : "justify-between")}>
             {!collapsed ? (
-              <Link href="/today" className="font-serif text-2xl tracking-tight text-[#354839] dark:text-[#b3c4a1]">daynest</Link>
+              <Link href="/today" className="font-serif text-2xl tracking-tight text-primary">
+                <NestMark className="mr-1.5 inline-block h-6 w-6 align-[-4px]" />
+                daynest
+              </Link>
             ) : (
-              <Link href="/today" aria-label="Daynest home" className="text-[#354839] dark:text-[#b3c4a1]">
-                <NestIcon className="h-7 w-7" />
+              <Link href="/today" aria-label="Daynest home" className="text-primary">
+                <NestMark className="h-7 w-7" />
               </Link>
             )}
             {!collapsed ? (
@@ -169,19 +182,16 @@ export function UserShell({
           <div className={cn("shrink-0 border-t border-border p-3", collapsed && "flex flex-col items-center")}>
             {!collapsed ? (
               <div className="flex items-center gap-3 rounded-lg px-2 py-2">
-                <div className="flex h-9 w-9 items-center justify-center rounded-full bg-[#dce3d3] text-sm font-medium text-[#354839] dark:bg-[#3a4a3c] dark:text-[#dce3d3]">
-                  {displayName.charAt(0).toUpperCase()}
-                </div>
+                <UserAvatar name={displayName} avatarUrl={avatarUrl} className="h-9 w-9 text-sm font-medium" title={displayName} />
                 <div className="min-w-0 flex-1">
                   <p className="truncate text-sm font-medium text-ink">{displayName}</p>
                   <p className="truncate text-xs text-muted-foreground">{email}</p>
                 </div>
               </div>
             ) : (
-              <div className="mb-2 flex h-9 w-9 items-center justify-center rounded-full bg-[#dce3d3] text-sm font-medium text-[#354839] dark:bg-[#3a4a3c] dark:text-[#dce3d3]" title={displayName}>
-                {displayName.charAt(0).toUpperCase()}
-              </div>
+              <UserAvatar name={displayName} avatarUrl={avatarUrl} className="mb-2 h-9 w-9 text-sm font-medium" title={displayName} />
             )}
+            {!collapsed ? <PwaInstallMenuItem /> : null}
             <form action={signOutAction} className={collapsed ? "" : "mt-1 px-2"}>
               <IconTooltip label="Keluar dari akun">
                 <button type="submit" className={cn("inline-flex items-center gap-2 rounded-md text-sm text-muted-foreground hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring", collapsed ? "h-9 w-9 justify-center hover:bg-muted" : "px-1 py-1")} aria-label="Keluar dari akun" title="Keluar dari akun">
@@ -212,7 +222,7 @@ export function UserShell({
             const active = isActive(pathname, item.href);
             const Icon = item.icon;
             return (
-              <Link key={item.href} href={item.href} onClick={() => setMobileOpen(false)} className={cn("flex min-h-[60px] flex-col items-center justify-center gap-1 px-1 text-[11px]", active ? "text-[#354839] dark:text-[#b3c4a1]" : "text-muted-foreground")}>
+              <Link key={item.href} href={item.href} onClick={() => setMobileOpen(false)} className={cn("flex min-h-[60px] flex-col items-center justify-center gap-1 px-1 text-[11px]", active ? "text-primary" : "text-muted-foreground")}>
                 <Icon className={cn("h-5 w-5", active && "stroke-[2.2]")} />
                 <span>{item.label}</span>
                 <LinkStatusDot active={active} className="h-1 w-1" />
@@ -235,11 +245,11 @@ function NavLink({ item, active, collapsed, onNavigate }: { item: NavItem; activ
       title={collapsed ? item.label : undefined}
       className={cn(
         "group flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm transition-colors duration-150",
-        active ? "bg-[#e7ecdf] text-[#243128] dark:bg-[#3a4a3c] dark:text-[#eceae0]" : "text-muted-foreground hover:bg-muted hover:text-ink",
+        active ? "bg-secondary text-primary" : "text-muted-foreground hover:bg-muted hover:text-ink",
         collapsed && "justify-center px-0",
       )}
     >
-      <Icon className={cn("h-[18px] w-[18px] shrink-0 transition-transform duration-150 group-hover:scale-[1.03]", active && "text-[#354839] dark:text-[#b3c4a1]")} />
+      <Icon className={cn("h-[18px] w-[18px] shrink-0 transition-transform duration-150 group-hover:scale-[1.03]", active && "text-primary")} />
       {!collapsed ? <span className="motion-safe:animate-in motion-safe:fade-in duration-200">{item.label}</span> : <span className="sr-only">{item.label}</span>}
       {!collapsed ? <LinkStatusDot active={active} className="ml-auto" /> : null}
     </Link>
@@ -265,7 +275,17 @@ function LinkStatusDot({ active, className }: { active: boolean; className?: str
   );
 }
 
-function UserMenuButton({ displayName, email, isAdmin }: { displayName: string; email: string; isAdmin: boolean }) {
+function UserMenuButton({
+  displayName,
+  email,
+  isAdmin,
+  avatarUrl,
+}: {
+  displayName: string;
+  email: string;
+  isAdmin: boolean;
+  avatarUrl?: string | null;
+}) {
   const [open, setOpen] = React.useState(false);
   return (
     <div className="relative">
@@ -273,12 +293,12 @@ function UserMenuButton({ displayName, email, isAdmin }: { displayName: string; 
         <button
           type="button"
           onClick={() => setOpen((v) => !v)}
-          className="flex h-9 w-9 items-center justify-center rounded-full bg-[#dce3d3] text-sm font-medium text-[#354839] transition-transform duration-150 active:scale-[0.97] dark:bg-[#3a4a3c] dark:text-[#dce3d3] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          className="rounded-full p-0.5 transition-transform duration-150 active:scale-[0.97] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
           aria-label={open ? "Tutup menu akun" : "Buka menu akun"}
           aria-haspopup="menu"
           aria-expanded={open}
         >
-          {displayName.charAt(0).toUpperCase()}
+          <UserAvatar name={displayName} avatarUrl={avatarUrl} className="h-8 w-8 text-sm font-medium" />
         </button>
       </IconTooltip>
       {open ? (
@@ -291,6 +311,7 @@ function UserMenuButton({ displayName, email, isAdmin }: { displayName: string; 
             </div>
             <div className="my-1 border-t border-border" />
             <Link href="/settings" className="block rounded-md px-3 py-2 text-sm text-muted-foreground hover:bg-muted hover:text-ink" role="menuitem" onClick={() => setOpen(false)}>Settings</Link>
+            <PwaInstallMenuItem menuItem onNavigate={() => setOpen(false)} />
             <Link href="/feedback" className="block rounded-md px-3 py-2 text-sm text-muted-foreground hover:bg-muted hover:text-ink" role="menuitem" onClick={() => setOpen(false)}>Feedback</Link>
             {isAdmin ? <Link href="/admin" className="block rounded-md px-3 py-2 text-sm text-muted-foreground hover:bg-muted hover:text-ink" role="menuitem" onClick={() => setOpen(false)}>Admin dashboard</Link> : null}
             <div className="my-1 border-t border-border" />
@@ -306,13 +327,4 @@ function UserMenuButton({ displayName, email, isAdmin }: { displayName: string; 
   );
 }
 
-function NestIcon({ className }: { className?: string }) {
-  return (
-    <svg viewBox="0 0 64 64" fill="none" className={className} aria-hidden="true">
-      <path d="M14 30c8 8 28 8 36 0" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" />
-      <path d="M10 38c10 10 34 10 44 0" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" />
-      <path d="M18 22c7 6 21 6 28 0" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" />
-      <circle cx="32" cy="34" r="4.5" fill="#e6d5a9" />
-    </svg>
-  );
-}
+// NestMark + UserAvatar live in @/components/brand.

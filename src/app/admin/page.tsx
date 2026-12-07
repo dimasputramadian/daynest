@@ -33,7 +33,7 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
     <AdminShell displayName={profile.display_name || "Admin"} email={user.email ?? ""}>
       <div className="mx-auto max-w-6xl">
         <PageEnter immediate>
-          <p className="text-xs font-semibold uppercase tracking-[0.14em] text-[#5e6e4f] dark:text-[#93a57e]">Overview</p>
+          <p className="text-xs font-semibold uppercase tracking-[0.14em] text-accent">Overview</p>
           <h1 className="mt-1 font-serif text-3xl tracking-tight text-ink sm:text-4xl">Dashboard admin</h1>
           <p className="mt-2 max-w-2xl text-sm text-muted-foreground">
             Monitoring operasional agregat. <span className="font-medium">Bukan</span> pengawasan data pribadi: tidak ada isi task, jurnal, Brain Dump, atau riwayat fokus individual.

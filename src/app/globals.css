@@ -1,13 +1,14 @@
 @import "tailwindcss";
 
 :root {
-  --dn-paper-50: #fbfaf5;
-  --dn-paper-100: #f5f3eb;
-  --dn-paper-200: #efebdf;
-  --dn-paper-300: #e7e2d5;
-  --dn-paper-400: #d8d3c3;
+  /* Light mode: warm paper, editorial forest, soft moss. */
+  --dn-paper-50: #ffffff;
+  --dn-paper-100: #f7f6f0;
+  --dn-paper-200: #eef1e8;
+  --dn-paper-300: #e6ebe0;
+  --dn-paper-400: #dde2d6;
   --dn-forest-900: #243128;
-  --dn-forest-800: #2c3d30;
+  --dn-forest-800: #293b2d;
   --dn-forest-700: #354839;
   --dn-olive-700: #5e6e4f;
   --dn-olive-500: #8b9d77;
@@ -17,10 +18,10 @@
   --dn-sun-300: #e6d5a9;
   --dn-ink-900: #292f29;
   --dn-ink-700: #3a423a;
-  --dn-ink-500: #5e665c;
-  --dn-ink-400: #667065;
+  --dn-ink-500: #626b60;
+  --dn-ink-400: #6d7568;
   --dn-ink-300: #8a9188;
-  --dn-border-subtle: #e3ddcc;
+  --dn-border-subtle: #e8ece3;
   --dn-border-strong: #8c8878;
   --dn-success: #3e6b4a;
   --dn-success-bg: #e8f0e7;
@@ -36,10 +37,17 @@
   --muted: var(--dn-paper-200);
   --muted-foreground: var(--dn-ink-500);
   --border: var(--dn-paper-400);
+  --border-strong: var(--dn-border-strong);
   --primary: var(--dn-forest-700);
-  --primary-foreground: #fbfaf5;
-  --secondary: var(--dn-moss-500);
+  --primary-hover: var(--dn-forest-800);
+  --primary-foreground: var(--dn-paper-100);
+  --secondary: var(--dn-paper-200);
+  --secondary-hover: #e2e7d9;
   --secondary-foreground: var(--dn-ink-900);
+  --accent: var(--dn-olive-700);
+  --warm: var(--dn-sun-300);
+  --terracotta: var(--dn-clay-500);
+  --moss: var(--dn-moss-500);
   --danger: var(--dn-error);
   --danger-foreground: #fff;
   --ring: var(--dn-focus);
@@ -53,10 +61,17 @@
   --muted: #2a332b;
   --muted-foreground: #c3cbbf;
   --border: #3a453b;
+  --border-strong: #6f7d70;
   --primary: #b3c4a1;
+  --primary-hover: #c2d1b2;
   --primary-foreground: #1b211c;
   --secondary: #3a4a3c;
+  --secondary-hover: #465646;
   --secondary-foreground: #eceae0;
+  --accent: #b3c4a1;
+  --warm: #e6d5a9;
+  --terracotta: #c58f76;
+  --moss: #3a4a3c;
   --danger: #e5a096;
   --danger-foreground: #1b211c;
   --ring: #b7c8a4;
@@ -69,10 +84,17 @@
   --color-muted: var(--muted);
   --color-muted-foreground: var(--muted-foreground);
   --color-border: var(--border);
+  --color-border-strong: var(--border-strong);
   --color-primary: var(--primary);
+  --color-primary-hover: var(--primary-hover);
   --color-primary-foreground: var(--primary-foreground);
   --color-secondary: var(--secondary);
+  --color-secondary-hover: var(--secondary-hover);
   --color-secondary-foreground: var(--secondary-foreground);
+  --color-accent: var(--accent);
+  --color-warm: var(--warm);
+  --color-terracotta: var(--terracotta);
+  --color-moss: var(--moss);
   --color-danger: var(--danger);
   --color-danger-foreground: var(--danger-foreground);
   --color-success: var(--dn-success);
@@ -239,4 +261,40 @@ html.reduce-motion *::after {
 [data-theme="dark"] .breathe-orb-core {
   background: var(--dn-primary, #B3C4A1);
   opacity: 0.55;
+}
+
+
+
+/* Cursor spotlight (landing hero): soft sage/forest glow, never intercepts pointer. */
+.cursor-spotlight {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 240ms ease;
+}
+
+.cursor-spotlight-glow {
+  position: absolute;
+  left: 0;
+  top: 0;
+  border-radius: 9999px;
+  background: radial-gradient(
+    circle,
+    color-mix(in oklab, var(--accent) 22%, transparent) 0%,
+    color-mix(in oklab, var(--dn-olive-500, var(--accent)) 12%, transparent) 45%,
+    transparent 70%
+  );
+  transform: translate3d(calc(var(--spotlight-x, -9999px) - 160px), calc(var(--spotlight-y, -9999px) - 160px), 0);
+  will-change: transform;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html:not(.motion-full) .cursor-spotlight { display: none; }
+}
+html.reduce-motion .cursor-spotlight { display: none; }
+
+@media (hover: none), (pointer: coarse) {
+  .cursor-spotlight { display: none; }
 }

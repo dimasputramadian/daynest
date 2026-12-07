@@ -1,7 +1,7 @@
 export default function MatrixLoading() {
   return (
     <div className="mx-auto max-w-6xl" role="status" aria-label="Memuat matrix">
-      <p className="text-xs font-semibold uppercase tracking-[0.14em] text-[#5e6e4f] dark:text-[#93a57e]">Eisenhower Matrix</p>
+      <p className="text-xs font-semibold uppercase tracking-[0.14em] text-accent">Eisenhower Matrix</p>
       <div className="mt-5 grid grid-cols-1 gap-4 md:grid-cols-2">
         {[0, 1, 2, 3].map((i) => (
           <div key={i} className="min-h-[180px] animate-pulse rounded-2xl border border-border bg-surface p-3">
