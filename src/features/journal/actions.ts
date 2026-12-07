@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { getCurrentUser } from "@/lib/auth/session";
 import { createClient } from "@/lib/supabase/server";
+import { trackServerEvent } from "@/lib/analytics-server";
 /* Brain Dump -> Task uses direct idempotent insert; no auto-creation. */
 import { journalIdSchema, journalSaveSchema, createTaskFromSelectionSchema } from "@/features/journal/schema";
 import type { JournalActionResult } from "@/features/journal/types";
@@ -73,6 +74,8 @@ export async function saveJournal(input: unknown): Promise<JournalActionResult> 
     return invalid("Tidak dapat menyimpan. Coba lagi.");
   }
   revalidateJournal();
+  // PRD `journal_feature_opened` (feature usage); NO journal content/title; after success; fire-and-forget
+  trackServerEvent({ eventName: "journal_feature_opened", eventId: crypto.randomUUID(), route: "/journal", feature: "journal" });
   return ok("Jurnal tersimpan.", data.id, data.updated_at);
 }
 

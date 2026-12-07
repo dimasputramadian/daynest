@@ -1,15 +1,55 @@
 import { redirect } from "next/navigation";
-import { requireAdmin } from "@/lib/auth/session";
-import { AdminShell } from "@/components/layout/admin-shell";
-import { PhasePlaceholder } from "@/components/layout/placeholders";
-import { hasPublicEnv } from "@/lib/env";
 
-export default async function Page() {
+import { AdminShell } from "@/components/layout/admin-shell";
+import { requireAdmin } from "@/lib/auth/session";
+import { hasPublicEnv } from "@/lib/env";
+import { PageEnter } from "@/components/motion/page-enter";
+import { getUserTimezone } from "@/features/tasks/data";
+import { adminRange, parseAdminPeriod, ADMIN_PERIOD_LABEL } from "@/features/admin/period";
+import { adminTraffic } from "@/features/admin/data";
+import { AdminPeriodNav } from "@/features/admin/components/AdminPeriodNav";
+import { Stat, SectionError } from "@/features/admin/components/Stat";
+import { BarChart, type BarDatum } from "@/features/review/components/BarChart";
+
+export const dynamic = "force-dynamic";
+
+export default async function Page({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   if (!hasPublicEnv()) redirect("/login?setup=1");
   const { profile, user } = await requireAdmin();
+  const sp = await searchParams;
+  const period = parseAdminPeriod(Array.isArray(sp.period) ? sp.period[0] : sp.period);
+  const tz = await getUserTimezone(user.id);
+  const range = adminRange(period, tz);
+
+  const traffic = await adminTraffic(range);
+
+  const dayData: BarDatum[] = (traffic.ok ? traffic.data.per_day : []).map((d) => ({ label: d.day, short: d.day.slice(5), value: d.page_views, value2: d.active_users, title: `${d.day}: ${d.page_views} kunjungan, ${d.active_users} pengguna aktif, ${d.guest_visits} tamu` }));
+  const routeData: BarDatum[] = (traffic.ok ? traffic.data.top_routes : []).map((r) => ({ label: r.route, short: r.route.slice(0, 14), value: r.count, title: `${r.route}: ${r.count}` }));
+
   return (
     <AdminShell displayName={profile.display_name || "Admin"} email={user.email ?? ""}>
-      <PhasePlaceholder eyebrow="Traffic" title="Traffic Analytics" description="Analitik traffic agregat akan dikembangkan di Phase 8." backHref="/admin" backLabel="Kembali ke overview" />
+      <div className="mx-auto max-w-6xl">
+        <PageEnter immediate>
+          <p className="text-xs font-semibold uppercase tracking-[0.14em] text-[#5e6e4f] dark:text-[#93a57e]">Traffic</p>
+          <h1 className="mt-1 font-serif text-3xl tracking-tight text-ink">Traffic analytics</h1>
+          <p className="mt-2 text-sm text-muted-foreground">Analytics internal agregat. Page views ≠ pengguna unik; guest dipisah; route disanitasi (tanpa query sensitif).</p>
+        </PageEnter>
+        <div className="mt-5"><AdminPeriodNav basePath="/admin/traffic" period={period} /></div>
+        <p className="mt-2 text-xs text-muted-foreground">{ADMIN_PERIOD_LABEL[period]} · {range.startLocal} s.d. {range.endLocal} · {tz}</p>
+
+        {!traffic.ok ? <div className="mt-4"><SectionError title="Traffic gagal dimuat" message={traffic.error} /></div> : (
+          <>
+            <div className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-4">
+              <Stat small label="Total page views" value={String(traffic.data.total_page_views)} />
+              <Stat small label="Pengguna aktif" value={String(traffic.data.active_users)} hint="unik terdaftar" />
+              <Stat small label="Guest visits" value={String(traffic.data.guest_visits)} />
+              <Stat small label="Pengunjung terdaftar" value={String(traffic.data.registered_visits)} />
+            </div>
+            <div className="mt-4"><BarChart title="Kunjungan per hari" unit="kunjungan" data={dayData} seriesLabel="Page views" series2Label="Pengguna aktif" valueLabel="Kunjungan" emptyMessage="Belum ada traffic pada periode ini." /></div>
+            <div className="mt-3"><BarChart title="Halaman paling sering dikunjungi" unit="kunjungan" data={routeData} seriesLabel="Kunjungan" valueLabel="Kunjungan" emptyMessage="Belum ada data halaman." /></div>
+          </>
+        )}
+      </div>
     </AdminShell>
   );
 }

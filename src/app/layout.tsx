@@ -3,6 +3,7 @@ import { DM_Sans, Fraunces } from "next/font/google";
 import "./globals.css";
 import { ThemeProvider } from "@/components/layout/theme-provider";
 import { Toaster } from "@/components/ui/sonner";
+import { AnalyticsTracker } from "@/features/analytics/AnalyticsTracker";
 
 const dmSans = DM_Sans({
   variable: "--font-dm-sans",
@@ -34,6 +35,7 @@ export default function RootLayout({
       <body className={`${dmSans.variable} ${fraunces.variable} min-h-screen bg-canvas text-ink antialiased`}>
         <ThemeProvider>
           {children}
+          <AnalyticsTracker />
           <Toaster />
         </ThemeProvider>
       </body>

@@ -427,9 +427,84 @@ export type Database = {
           },
         ];
       };
+      feedback: {
+        Row: {
+          id: string;
+          user_id: string;
+          rating: number | null;
+          category: string;
+          message: string;
+          status: string;
+          admin_note: string | null;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          id?: string;
+          user_id: string;
+          rating?: number | null;
+          category?: string;
+          message: string;
+          status?: string;
+          admin_note?: string | null;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Update: {
+          rating?: number | null;
+          category?: string;
+          message?: string;
+          status?: string;
+          admin_note?: string | null;
+          updated_at?: string;
+        };
+        Relationships: [
+          { foreignKeyName: "feedback_user_id_fkey"; columns: ["user_id"]; isOneToOne: false; referencedRelation: "profiles"; referencedColumns: ["id"]; },
+        ];
+      };
+      analytics_events: {
+        Row: {
+          id: string;
+          event_id: string;
+          event_name: string;
+          occurred_at: string;
+          route: string | null;
+          feature: string | null;
+          device_category: string | null;
+          user_id: string | null;
+          is_guest: boolean;
+          metadata: Record<string, unknown>;
+          created_at: string;
+        };
+        Insert: Record<string, never>;
+        Update: Record<string, never>;
+        Relationships: [];
+      };
+      audit_logs: {
+        Row: { id: string; admin_user_id: string | null; action: string; target_type: string; target_id: string | null; metadata: Record<string, unknown>; created_at: string; };
+        Insert: Record<string, never>;
+        Update: Record<string, never>;
+        Relationships: [];
+      };
     };
     Views: Record<string, never>;
     Functions: {
+      record_analytics_event: {
+        Args: { p_event_name: string; p_event_id: string; p_occurred_at?: string; p_route?: string | null; p_feature?: string | null; p_device_category?: string | null; p_metadata?: Record<string, unknown>; p_user_id?: string | null; p_rate_key?: string | null };
+        Returns: undefined;
+      };
+      record_guest_analytics_event: {
+        Args: { p_event_name: string; p_event_id: string; p_occurred_at?: string; p_route?: string | null; p_feature?: string | null; p_device_category?: string | null; p_rate_key?: string | null };
+        Returns: undefined;
+      };
+      update_feedback_status: { Args: { p_feedback_id: string; p_status: string; p_admin_note?: string | null }; Returns: undefined; };
+      admin_list_users: {
+        Args: { p_search?: string | null; p_limit?: number; p_offset?: number; p_sort?: string };
+        Returns: Array<{ id: string; display_name: string | null; email: string | null; role: AppRole; created_at: string; last_sign_in_at: string | null; email_confirmed_at: string | null; total_count: number }>;
+      };
+      admin_overview: { Args: { p_from: string; p_to: string }; Returns: Record<string, number | null>; };
+      admin_traffic: { Args: { p_from: string; p_to: string; p_tz?: string }; Returns: Record<string, unknown>; };
+      admin_feature_usage: { Args: { p_from: string; p_to: string }; Returns: Record<string, unknown>; };
       is_admin: {
         Args: Record<string, never>;
         Returns: boolean;

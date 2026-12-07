@@ -18,6 +18,7 @@ import {
   type TaskFormOutput,
 } from "@/features/tasks/schema";
 import { setTaskPrioritySchema } from "@/features/tasks/priority-schema";
+import { trackServerEvent } from "@/lib/analytics-server";
 import type { TaskActionResult } from "@/features/tasks/types";
 import type { TaskStatus } from "@/types/database";
 
@@ -89,6 +90,7 @@ export async function createTask(input: unknown): Promise<TaskActionResult> {
 
   if (error || !data) return invalid(friendlyDbError(error?.message));
   revalidateTasks(data.id);
+  trackServerEvent({ eventName: "task_created", eventId: crypto.randomUUID(), route: "/tasks", feature: "tasks" });
   return ok("Task dibuat.", data.id);
 }
 
@@ -112,6 +114,7 @@ export async function quickAddTask(input: unknown): Promise<TaskActionResult> {
 
   if (error || !data) return invalid(friendlyDbError(error?.message));
   revalidateTasks(data.id);
+  trackServerEvent({ eventName: "task_created", eventId: crypto.randomUUID(), route: "/tasks", feature: "tasks" });
   return ok("Task ditambahkan.", data.id);
 }
 
@@ -158,6 +161,9 @@ export async function updateTask(input: unknown): Promise<TaskActionResult> {
 
   if (error) return invalid(friendlyDbError(error.message));
   revalidateTasks(id);
+  if (status === "completed" && existing.status !== "completed") {
+    trackServerEvent({ eventName: "task_completed", eventId: crypto.randomUUID(), route: `/tasks/[id]`, feature: "tasks" });
+  }
   return ok("Task disimpan.", id);
 }
 
@@ -173,7 +179,7 @@ export async function setTaskStatus(input: unknown): Promise<TaskActionResult> {
 
   const { data: existing } = await supabase
     .from("tasks")
-    .select("completed_at")
+    .select("status, completed_at")
     .eq("id", id)
     .eq("user_id", user.id)
     .maybeSingle();
@@ -189,6 +195,9 @@ export async function setTaskStatus(input: unknown): Promise<TaskActionResult> {
 
   if (error) return invalid(friendlyDbError(error.message));
   revalidateTasks(id);
+  if (status === "completed" && existing.status !== "completed") {
+    trackServerEvent({ eventName: "task_completed", eventId: crypto.randomUUID(), route: `/tasks/[id]`, feature: "tasks" });
+  }
   return ok(status === "completed" ? "Task ditandai selesai." : "Task diperbarui.", id);
 }
 
@@ -240,6 +249,7 @@ export async function rescheduleTask(input: unknown): Promise<TaskActionResult> 
 
   if (error) return invalid(friendlyDbError(error.message));
   revalidateTasks(parsed.data.id);
+  trackServerEvent({ eventName: "feature_opened", eventId: crypto.randomUUID(), route: "/calendar", feature: "calendar" });
   return ok("Jadwal diperbarui.", parsed.data.id);
 }
 
@@ -264,6 +274,7 @@ export async function setTaskPriority(input: unknown): Promise<TaskActionResult>
   if (!data || data.length === 0) return invalid("Task tidak ditemukan.");
 
   revalidateTasks(id);
+  trackServerEvent({ eventName: "feature_opened", eventId: crypto.randomUUID(), route: "/tasks/matrix", feature: "matrix" });
   return ok(priority ? `Prioritas ${priority} disimpan.` : "Prioritas dihapus.", id);
 }
 

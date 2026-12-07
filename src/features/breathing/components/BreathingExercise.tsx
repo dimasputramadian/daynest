@@ -34,6 +34,7 @@ import {
 import { useBreathingSession } from "@/features/breathing/use-breathing-session";
 import { usePrefersReducedMotion } from "@/features/breathing/use-prefers-reduced-motion";
 import { BreathingOrb } from "@/features/breathing/components/BreathingOrb";
+import { trackEvent } from "@/features/analytics/track";
 
 const SAFETY_COPY =
   "Berhenti jika merasa pusing, sesak, atau tidak nyaman. Jangan lakukan latihan ini saat mengemudi atau melakukan aktivitas yang membutuhkan perhatian penuh. Daynest bukan pengganti bantuan profesional.";
@@ -124,7 +125,7 @@ function BreathingExerciseInner() {
         e.preventDefault();
         if (running) session.pause();
         else if (paused) session.resume();
-        else if (!completed) session.start(technique, durationMinutes);
+        else if (!completed) { trackEvent("breathing_started", { route: "/breathe", feature: "breathe", metadata: { mode: technique.id } }); session.start(technique, durationMinutes); }
       }
     };
     window.addEventListener("keydown", onKey);
@@ -311,7 +312,7 @@ function BreathingExerciseInner() {
               >
                 <button
                   type="button"
-                  onClick={() => session.start(technique, durationMinutes)}
+                  onClick={() => { trackEvent("breathing_started", { route: "/breathe", feature: "breathe", metadata: { mode: technique.id } }); session.start(technique, durationMinutes); }}
                   disabled={active}
                   className={cn(actionBtn, "bg-primary text-primary-foreground hover:bg-primary/90")}
                 >

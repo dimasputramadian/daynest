@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { getCurrentUser } from "@/lib/auth/session";
 import { createClient } from "@/lib/supabase/server";
+import { trackServerEvent } from "@/lib/analytics-server";
 import { addDailyPlanTaskSchema, removeDailyPlanTaskSchema, reorderDailyPlanSchema } from "@/features/planning/schema";
 import { getTodayLocal } from "@/features/planning/data";
 import type { TaskActionResult } from "@/features/tasks/types";
@@ -50,6 +51,7 @@ export async function addDailyPlanTask(input: unknown): Promise<TaskActionResult
   if (error) return invalid(friendlyPlanError(error.message));
 
   revalidatePlanning();
+  trackServerEvent({ eventName: "feature_opened", eventId: crypto.randomUUID(), route: "/today", feature: "planning" });
   return ok("Ditambahkan ke Daily Top Three.");
 }
 

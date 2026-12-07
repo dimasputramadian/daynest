@@ -1,15 +1,109 @@
 import { redirect } from "next/navigation";
-import { requireAdmin } from "@/lib/auth/session";
-import { AdminShell } from "@/components/layout/admin-shell";
-import { PhasePlaceholder } from "@/components/layout/placeholders";
-import { hasPublicEnv } from "@/lib/env";
+import Link from "next/link";
+import { Search } from "lucide-react";
 
-export default async function Page() {
+import { AdminShell } from "@/components/layout/admin-shell";
+import { requireAdmin } from "@/lib/auth/session";
+import { hasPublicEnv } from "@/lib/env";
+import { PageEnter } from "@/components/motion/page-enter";
+import { listFeedback } from "@/features/admin/feedback-data";
+import { FEEDBACK_CATEGORIES, FEEDBACK_STATUSES, FEEDBACK_STATUS_LABEL, type FeedbackStatus } from "@/features/feedback/schema";
+import { SectionError } from "@/features/admin/components/Stat";
+import { FeedbackStatusForm } from "@/features/feedback/components/FeedbackStatusForm";
+import { cn } from "@/lib/utils";
+
+export const dynamic = "force-dynamic";
+
+function first(v: string | string[] | undefined): string { return Array.isArray(v) ? v[0] ?? "" : v ?? ""; }
+
+export default async function Page({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   if (!hasPublicEnv()) redirect("/login?setup=1");
   const { profile, user } = await requireAdmin();
+  const sp = await searchParams;
+
+  const status = first(sp.status) || "all";
+  const category = first(sp.category) || "all";
+  const search = first(sp.q);
+  const page = Math.max(1, Number(first(sp.page) || "1") || 1);
+
+  const result = await listFeedback({ status, category, search, page, pageSize: 20 });
+
+  const href = (p: number) => {
+    const u = new URLSearchParams();
+    if (status !== "all") u.set("status", status);
+    if (category !== "all") u.set("category", category);
+    if (search) u.set("q", search);
+    if (p !== 1) u.set("page", String(p));
+    return `/admin/feedback?${u.toString()}`;
+  };
+
   return (
     <AdminShell displayName={profile.display_name || "Admin"} email={user.email ?? ""}>
-      <PhasePlaceholder eyebrow="Feedback" title="Feedback Management" description="Manajemen feedback akan dikembangkan di Phase 8." backHref="/admin" backLabel="Kembali ke overview" />
+      <div className="mx-auto max-w-6xl">
+        <PageEnter immediate>
+          <p className="text-xs font-semibold uppercase tracking-[0.14em] text-[#5e6e4f] dark:text-[#93a57e]">Feedback</p>
+          <h1 className="mt-1 font-serif text-3xl tracking-tight text-ink">Feedback Management</h1>
+          <p className="mt-2 text-sm text-muted-foreground">Feedback yang dikirim pengguna. Teks aman (tanpa raw HTML). Ubah status; catatan admin opsional. Konfirmasi sebelum tindakan.</p>
+        </PageEnter>
+
+        <form method="get" className="mt-5 flex flex-wrap items-end gap-2">
+          <label className="text-sm font-medium text-ink">Cari
+            <div className="mt-1 flex items-center gap-2"><Search className="h-4 w-4 text-muted-foreground" aria-hidden="true" /><input name="q" defaultValue={search} placeholder="Cari pesan" className="h-11 rounded-lg border border-border bg-canvas px-3 text-sm outline-none focus-visible:ring-2 focus-visible:ring-ring" /></div>
+          </label>
+          <label className="text-sm font-medium text-ink">Status
+            <select name="status" defaultValue={status} className="mt-1 h-11 rounded-lg border border-border bg-canvas px-3 text-sm outline-none focus-visible:ring-2 focus-visible:ring-ring">
+              <option value="all">Semua</option>
+              {FEEDBACK_STATUSES.map((s) => <option key={s} value={s}>{FEEDBACK_STATUS_LABEL[s]}</option>)}
+            </select>
+          </label>
+          <label className="text-sm font-medium text-ink">Kategori
+            <select name="category" defaultValue={category} className="mt-1 h-11 rounded-lg border border-border bg-canvas px-3 text-sm outline-none focus-visible:ring-2 focus-visible:ring-ring">
+              <option value="all">Semua</option>
+              {FEEDBACK_CATEGORIES.map((c) => <option key={c} value={c}>{c}</option>)}
+            </select>
+          </label>
+          <button type="submit" className="inline-flex min-h-[44px] items-center rounded-lg bg-primary px-4 py-2.5 text-sm font-medium text-primary-foreground hover:bg-primary/90">Terapkan</button>
+        </form>
+
+        {!result.ok ? <div className="mt-4"><SectionError title="Feedback gagal dimuat" message={result.error} /></div> : (
+          <>
+            <p className="mt-4 text-xs text-muted-foreground">{result.data.total} feedback · halaman {result.data.page}/{result.data.pageCount}</p>
+            <div className="mt-3 space-y-3">
+              {result.data.items.length === 0 ? (
+                <p className="rounded-xl border border-dashed border-border px-4 py-8 text-center text-sm text-muted-foreground">Tidak ada feedback yang cocok.</p>
+              ) : result.data.items.map((f) => (
+                <article key={f.id} className="rounded-xl border border-border bg-surface p-4">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className="rounded-md bg-canvas px-2 py-0.5 text-[11px] font-medium text-ink">{f.category}</span>
+                      <span className={cn("rounded-md px-2 py-0.5 text-[11px] font-medium", statusColor(f.status))}>{FEEDBACK_STATUS_LABEL[(f.status as FeedbackStatus) ?? "new"] ?? f.status}</span>
+                      {f.rating ? <span className="text-[11px] text-muted-foreground">Rating {f.rating}/5</span> : null}
+                    </div>
+                    <time className="text-[11px] text-muted-foreground" dateTime={f.created_at}>{new Date(f.created_at).toLocaleString("id-ID")}</time>
+                  </div>
+                  {/* safe text render; no raw HTML */}
+                  <p className="mt-2 whitespace-pre-wrap break-words text-sm text-ink">{f.message}</p>
+                  <FeedbackStatusForm id={f.id} status={(f.status as FeedbackStatus) ?? "new"} adminNote={f.admin_note ?? ""} />
+                </article>
+              ))}
+            </div>
+            <nav className="mt-4 flex items-center justify-between" aria-label="Pagination">
+              {result.data.page > 1 ? <Link href={href(result.data.page - 1)} className="inline-flex min-h-[44px] items-center rounded-lg border border-border px-3 py-2 text-sm hover:bg-muted">Sebelumnya</Link> : <span />}
+              {result.data.page < result.data.pageCount ? <Link href={href(result.data.page + 1)} className="inline-flex min-h-[44px] items-center rounded-lg border border-border px-3 py-2 text-sm hover:bg-muted">Berikutnya</Link> : <span />}
+            </nav>
+          </>
+        )}
+      </div>
     </AdminShell>
   );
+}
+
+function statusColor(s: string): string {
+  switch (s) {
+    case "new": return "bg-[#F7EDDA] text-[#8A5A1F] dark:bg-[#3A3322] dark:text-[#E5C07A]";
+    case "reviewed": return "bg-[#E6EEEC] text-[#3F5B58] dark:bg-[#223330] dark:text-[#9FC4BF]";
+    case "in_progress": return "bg-[#F4EAD3] text-[#7A5C1F] dark:bg-[#3A3322] dark:text-[#E4C98C]";
+    case "resolved": return "bg-[#E8F0E7] text-[#3E6B4A] dark:bg-[#24332A] dark:text-[#9CC7A4]";
+    default: return "bg-muted text-muted-foreground";
+  }
 }

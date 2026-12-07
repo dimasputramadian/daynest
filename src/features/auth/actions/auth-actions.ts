@@ -3,6 +3,7 @@
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
+import { trackServerEvent } from "@/lib/analytics-server";
 import { getSafeNextPath } from "@/lib/auth/redirect";
 import {
   forgotPasswordSchema,
@@ -111,6 +112,12 @@ export async function registerAction(_prev: ActionState, formData: FormData): Pr
       status: "error",
       message: "Kami tidak dapat membuat akun dengan data ini. Coba masuk atau gunakan email lain.",
     };
+  }
+
+  // `signup_completed` after success; trusted server userId (works with email-confirmation; no session needed);
+  // deterministic eventId => no double count; no email/PII; feature allowlisted; fire-and-forget; non-blocking.
+  if (data.user?.id) {
+    trackServerEvent({ eventName: "signup_completed", eventId: "signup_completed", route: "/register", feature: "auth", userId: data.user.id });
   }
 
   return {

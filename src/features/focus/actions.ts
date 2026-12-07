@@ -1,8 +1,9 @@
-﻿"use server";
+"use server";
 
 import { revalidatePath } from "next/cache";
 import { getCurrentUser } from "@/lib/auth/session";
 import { createClient } from "@/lib/supabase/server";
+import { trackServerEvent } from "@/lib/analytics-server";
 import { focusSessionIdSchema, recordFocusSessionSchema, startFocusSessionSchema, timerSoundPrefsSchema } from "@/features/focus/schema";
 import type { FocusActionResult, ActiveFocusSession } from "@/features/focus/types";
 
@@ -118,6 +119,7 @@ export async function startFocusSession(input: unknown): Promise<FocusActionResu
     }
     return invalid(friendlyDbError(error.message));
   }
+  trackServerEvent({ eventName: "focus_session_started", eventId: crypto.randomUUID(), route: "/focus", feature: "focus", metadata: { mode: v.mode } });
   return ok("Sesi fokus dimulai.", v.id);
 }
 
@@ -228,6 +230,9 @@ export async function recordFocusSession(input: unknown): Promise<FocusActionRes
   if (resultError) return invalid(friendlyDbError(resultError));
 
   revalidatePath("/focus/history");
+  if (v.status === "completed") {
+    trackServerEvent({ eventName: "focus_session_completed", eventId: crypto.randomUUID(), route: "/focus", feature: "focus", metadata: { mode: v.mode } });
+  }
   return ok("Sesi fokus disimpan.", v.id);
 }
 

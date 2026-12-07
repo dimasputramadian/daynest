@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 
 import { requireAuth } from "@/lib/auth/session";
+import { trackServerEvent } from "@/lib/analytics-server";
 import { PageEnter } from "@/components/motion/page-enter";
 import { getUserTimezone } from "@/features/tasks/data";
 import { todayInTimeZone } from "@/features/tasks/time";
@@ -85,6 +86,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
   const focusChart: BarDatum[] = (stats?.focusPerDay ?? []).map((d) => ({ label: d.date, short: dayShort(d.date), value: d.minutes, title: `${dayShort(d.date)} — ${d.minutes} menit, ${d.sessions} sesi` }));
   const journalChart: BarDatum[] = (stats?.journalPerDay ?? []).map((d) => ({ label: d.date, short: dayShort(d.date), value: d.count, title: `${dayShort(d.date)} — ${d.count} jurnal` }));
 
+  trackServerEvent({ eventName: "feature_opened", eventId: crypto.randomUUID(), route: "/review", feature: "review" });
   const periodName = PERIOD_LABEL[period as ReviewPeriod];
   const rangeLabel = `${periodName} · ${range.start} s.d. ${range.end}`;
 
