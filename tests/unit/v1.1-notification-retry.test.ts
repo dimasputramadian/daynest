@@ -208,6 +208,29 @@ describe("Daynest v1.1 bounded retry + duplicate prevention", () => {
     expect(await claimDelivery(db, input)).toBeNull();
   });
 
+  it("expired reminder occurrences cannot be claimed or retried after their window closes", async () => {
+    const { admin, rows, keyOf } = createClaimAdmin();
+    const db = admin as never;
+
+    // A reminder occurrence whose window already closed is never claimed.
+    const expiredInput: ClaimInput = { ...input, expires_at: new Date(Date.now() - 1000).toISOString() };
+    expect(await claimDelivery(db, expiredInput)).toBeNull();
+    expect(rows.size).toBe(0);
+
+    // A live claim can still be retried while inside its window...
+    const liveInput: ClaimInput = { ...input, expires_at: new Date(Date.now() + 60_000).toISOString() };
+    const claim = await claimDelivery(db, liveInput);
+    expect(claim).not.toBeNull();
+    await markFailed(db, claim!, true);
+    const stored = rows.get(keyOf(liveInput))!;
+    stored.next_retry_at = new Date(0).toISOString(); // retry time reached
+
+    // ...but not once the window has closed, even if the retry time arrived.
+    expect(await claimDelivery(db, expiredInput)).toBeNull();
+    expect(stored.attempts).toBe(1);
+    expect(stored.status).toBe("failed");
+  });
+
   it("retry policy: transient 429/5xx + network retry; permanent 4xx + expired + invalid not; bounded", () => {
     expect(isRetryableFailure(429)).toBe(true);
     expect(isRetryableFailure(500)).toBe(true);

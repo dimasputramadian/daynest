@@ -6,12 +6,15 @@ import webpush from "web-push";
 import {
   DEFAULT_TIMEZONE,
   DEFAULT_REMINDER_TIME,
+  TASK_REMINDER_LABEL,
   dailyPlanningDedupeKey,
+  isTaskReminderDue,
   localDateInTimeZone,
   normalizeReminderTime,
   safeTimeZone,
   taskDeadlineAtUtcMs,
   taskDeadlineDedupeKey,
+  taskReminderWindows,
   truncate,
   zonedTimeToUtc,
   type NotificationKind,
@@ -46,6 +49,7 @@ interface TaskRow extends TaskDeadlineInput {
   status: string;
   due_date: string | null;
   due_time: string | null;
+  created_at: string | null;
 }
 
 export interface ProcessNotificationsResult {
@@ -70,6 +74,13 @@ export interface ClaimInput {
   task_id: string | null;
   subscription_id: string;
   occurrence_at: string | null;
+  /**
+   * Exclusive instant after which this occurrence must not be sent, including
+   * on retry. Optional so daily planning keeps its existing catch-up behavior.
+   */
+  expires_at?: string | null;
+  /** Evaluation instant (scan time); defaults to `Date.now()`. */
+  now_ms?: number;
 }
 
 export interface DeliveryClaim {
@@ -100,7 +111,14 @@ export function isRetryableFailure(statusCode?: number, errorCode?: string): boo
 
 export async function claimDelivery(admin: Admin, input: ClaimInput): Promise<DeliveryClaim | null> {
   try {
-    const nowMs = Date.now();
+    const nowMs =
+      typeof input.now_ms === "number" && Number.isFinite(input.now_ms) ? input.now_ms : Date.now();
+
+    // Never send a reminder whose occurrence window has closed. This guards
+    // both fresh claims and retries that come due after the window end.
+    const expiresAtMs = input.expires_at ? Date.parse(input.expires_at) : Number.NaN;
+    if (Number.isFinite(expiresAtMs) && nowMs >= expiresAtMs) return null;
+
     const attemptsStarted = 1;
     const { data: inserted, error } = await admin
       .from("notification_deliveries")
@@ -280,6 +298,8 @@ async function sendToAllSubscriptions(
   payload: WebPushPayload,
   taskId: string | null,
   occurrenceAtIso: string | null,
+  expiresAtIso: string | null,
+  nowMs: number,
   result: ProcessNotificationsResult,
 ): Promise<void> {
   for (const subscription of subscriptions) {
@@ -292,6 +312,8 @@ async function sendToAllSubscriptions(
       task_id: taskId,
       subscription_id: subscription.id,
       occurrence_at: occurrenceAtIso,
+      expires_at: expiresAtIso,
+      now_ms: nowMs,
     });
     if (!claim) continue; // duplicate / not-yet-retryable / sent; prevents repeat notifications
     result.claimed += 1;
@@ -364,7 +386,7 @@ export async function processNotifications(admin: Admin, now: Date = new Date())
   try {
     const { data, error } = await admin
       .from("tasks")
-      .select("id, user_id, title, status, due_date, due_time")
+      .select("id, user_id, title, status, due_date, due_time, created_at")
       .in("user_id", userIds)
       .in("status", ["pending", "in_progress"])
       .not("due_date", "is", null);
@@ -375,7 +397,7 @@ export async function processNotifications(admin: Admin, now: Date = new Date())
   }
   result.tasksScanned = tasks.length;
 
-  // ---- task deadlines ----
+  // ---- task deadline reminders (5h + 1h before the deadline) ----
   for (const task of tasks) {
     if (task.status === "completed") continue; // defensive; query filters
     const subscriptions = subscriptionsByUser.get(task.user_id) ?? [];
@@ -385,31 +407,42 @@ export async function processNotifications(admin: Admin, now: Date = new Date())
 
     const timezone = safeTimeZone(prefs.timezone, DEFAULT_TIMEZONE);
     const dueAtMs = taskDeadlineAtUtcMs(task, timezone);
-    if (dueAtMs === null || dueAtMs > nowMs) continue;
+    // No Web Push at/after the deadline; overdue work is covered by the in-app
+    // notification center (migration 0008), which remains unchanged.
+    if (dueAtMs === null || nowMs >= dueAtMs) continue;
 
+    const createdAtMs = task.created_at ? Date.parse(task.created_at) : Number.NaN;
+    const taskCreatedAtMs = Number.isFinite(createdAtMs) ? createdAtMs : null;
     const taskTitle = truncate((task.title ?? "").trim() || "Task", 140);
-    const payload: WebPushPayload = {
-      title: taskTitle,
-      body: "Deadline sudah tiba. Task ini masih belum selesai.",
-      url: `/tasks/${encodeURIComponent(task.id)}`,
-      kind: "task_deadline",
-      tag: `task-deadline-${task.id}`,
-      taskId: task.id,
-      timestamp: nowMs,
-    };
 
-    await sendToAllSubscriptions(
-      admin,
-      vapid,
-      task.user_id,
-      subscriptions,
-      "task_deadline",
-      taskDeadlineDedupeKey(task, timezone),
-      payload,
-      task.id,
-      new Date(dueAtMs).toISOString(),
-      result,
-    );
+    for (const window of taskReminderWindows(task, timezone)) {
+      if (!isTaskReminderDue(window, nowMs, taskCreatedAtMs)) continue;
+
+      const payload: WebPushPayload = {
+        title: taskTitle,
+        body: `Deadline dalam ${TASK_REMINDER_LABEL[window.interval]}. Task ini masih belum selesai.`,
+        url: `/tasks/${encodeURIComponent(task.id)}`,
+        kind: "task_deadline",
+        tag: `task-deadline-${task.id}-${window.interval}`,
+        taskId: task.id,
+        timestamp: nowMs,
+      };
+
+      await sendToAllSubscriptions(
+        admin,
+        vapid,
+        task.user_id,
+        subscriptions,
+        "task_deadline",
+        taskDeadlineDedupeKey(task, timezone, window.interval),
+        payload,
+        task.id,
+        new Date(dueAtMs).toISOString(),
+        new Date(window.expiresAtMs).toISOString(),
+        nowMs,
+        result,
+      );
+    }
   }
 
   // ---- daily planning reminders ----
@@ -448,6 +481,8 @@ export async function processNotifications(admin: Admin, now: Date = new Date())
       payload,
       null,
       null,
+      null,
+      nowMs,
       result,
     );
     if (result.sent > sentBefore) result.dailyPlanningSent += result.sent - sentBefore;

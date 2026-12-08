@@ -368,7 +368,7 @@ export function PreferencesSections({ initial }: { initial: SettingsPreferences 
       <SettingsSection
         id="notifikasi"
         title="Notifikasi"
-        description="Pengingat deadline task dan daily planning lewat Web Push. Kamu memilih jam; zona waktu mengikuti pengaturan produktivitas."
+        description="Pengingat deadline task dan daily planning lewat Web Push. Deadline diingatkan 5 jam dan 1 jam sebelumnya; zona waktu mengikuti pengaturan produktivitas."
       >
         <form
           onSubmit={(event) => {
@@ -385,7 +385,9 @@ export function PreferencesSections({ initial }: { initial: SettingsPreferences 
               <span className="min-w-0">
                 <span className="block text-sm font-medium text-ink">Pengingat deadline task</span>
                 <span className="mt-0.5 block text-xs leading-5 text-muted-foreground">
-                  Kirim notifikasi saat task yang belum selesai mencapai deadline. Task selesai tidak diingatkan.
+                  Kirim notifikasi 5 jam dan 1 jam sebelum deadline task yang belum selesai. Task tanpa jam
+                  deadline dianggap pukul 23:59. Task selesai tidak diingatkan; setelah deadline lewat,
+                  pengingat muncul di Notification Center.
                 </span>
               </span>
               <ToggleSwitch

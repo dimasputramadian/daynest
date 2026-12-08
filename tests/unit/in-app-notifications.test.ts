@@ -180,7 +180,8 @@ describe("migration 0008_in_app_notifications (hardened)", () => {
   });
 
   it("RLS: owner-only select/insert/update; admin can only select own feedback_new; no delete", () => {
-    expect(migration).toContain("alter table public.in_app_notifications\n  enable row level security;");
+    // Line-ending agnostic: the SQL file may be checked out with CRLF on Windows.
+    expect(migration).toMatch(/alter table public\.in_app_notifications\s+enable row level security;/);
     expect(migration).toContain("revoke all on table public.in_app_notifications");
     expect(migration).toContain("grant select");
     expect(migration).toContain("grant insert");

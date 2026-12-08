@@ -3,8 +3,10 @@ import { describe, expect, it } from "vitest";
 import {
   DATE_ONLY_DUE_TIME,
   DEFAULT_REMINDER_TIME,
+  TASK_REMINDER_LEAD_MS,
   dailyPlanningDedupeKey,
   isDailyPlanningDue,
+  isTaskReminderDue,
   isValidReminderTime,
   localDateInTimeZone,
   localTimeInTimeZone,
@@ -12,6 +14,7 @@ import {
   safeTimeZone,
   taskDeadlineAtUtcMs,
   taskDeadlineDedupeKey,
+  taskReminderWindows,
   zonedTimeToUtc,
 } from "@/lib/notifications/schedule";
 import { pushSubscriptionSchema, subscribeRequestSchema } from "@/lib/notifications/subscription-schema";
@@ -85,14 +88,58 @@ describe("Daynest v1.1 push scheduling", () => {
     expect(taskDeadlineAtUtcMs({ id: "t1", status: "pending", due_date: "nope", due_time: null }, tz)).toBeNull();
   });
 
-  it("incomplete tasks are caller-filtered; dedupe keys are stable per occurrence + reschedule", () => {
+  it("reminder windows: 5h then 1h before the deadline, never at/after the deadline", () => {
+    const tz = "Asia/Jakarta";
+    const task = { id: "abc", status: "pending", due_date: "2026-12-07", due_time: "10:00" };
+    const dueAtMs = Date.UTC(2026, 11, 7, 3, 0); // 10:00 local (UTC+7)
+    const windows = taskReminderWindows(task, tz);
+
+    expect(windows.map((w) => w.interval)).toEqual(["5h", "1h"]);
+    expect(windows[0]!.sendAtMs).toBe(dueAtMs - TASK_REMINDER_LEAD_MS["5h"]);
+    expect(windows[0]!.expiresAtMs).toBe(dueAtMs - TASK_REMINDER_LEAD_MS["1h"]);
+    expect(windows[1]!.sendAtMs).toBe(dueAtMs - TASK_REMINDER_LEAD_MS["1h"]);
+    expect(windows[1]!.expiresAtMs).toBe(dueAtMs);
+
+    const before5h = windows[0]!.sendAtMs - 60_000;
+    const in5h = windows[0]!.sendAtMs + 60_000;
+    const at1h = windows[1]!.sendAtMs;
+    const atDeadline = dueAtMs;
+
+    expect(isTaskReminderDue(windows[0]!, before5h)).toBe(false); // not yet
+    expect(isTaskReminderDue(windows[0]!, in5h)).toBe(true);
+    expect(isTaskReminderDue(windows[0]!, at1h)).toBe(false); // 5h window closed
+    expect(isTaskReminderDue(windows[1]!, at1h)).toBe(true);
+    expect(isTaskReminderDue(windows[1]!, atDeadline)).toBe(false); // never at/after deadline
+    expect(isTaskReminderDue(windows[1]!, atDeadline + 60_000)).toBe(false);
+
+    // Task created 30 min before the deadline skips the 5h reminder but still
+    // receives the 1h reminder on the next cron check.
+    const createdLate = dueAtMs - 30 * 60_000;
+    expect(isTaskReminderDue(windows[0]!, createdLate + 60_000, createdLate)).toBe(false);
+    expect(isTaskReminderDue(windows[1]!, createdLate + 60_000, createdLate)).toBe(true);
+
+    // A task created after the 5h mark must not receive a late "5 hours left" push.
+    const createdTwoHoursBefore = dueAtMs - 2 * 60 * 60_000;
+    expect(isTaskReminderDue(windows[0]!, createdTwoHoursBefore + 60_000, createdTwoHoursBefore)).toBe(false);
+    // A task that existed before the 5h mark still catches up on the next check.
+    const createdSixHoursBefore = dueAtMs - 6 * 60 * 60_000;
+    expect(isTaskReminderDue(windows[0]!, in5h, createdSixHoursBefore)).toBe(true);
+
+    expect(taskReminderWindows({ ...task, due_date: null }, tz)).toEqual([]);
+  });
+
+  it("dedupe keys are stable per task + deadline occurrence + reminder interval", () => {
     const tz = "Asia/Jakarta";
     const task = { id: "abc", status: "pending", due_date: "2026-12-07", due_time: "09:00" };
-    const key = taskDeadlineDedupeKey(task, tz);
-    expect(key).toContain("abc");
-    expect(taskDeadlineDedupeKey({ ...task }, tz)).toBe(key); // stable
-    expect(taskDeadlineDedupeKey({ ...task, due_time: "10:00" }, tz)).not.toBe(key); // reschedule => new occurrence
-    expect(taskDeadlineDedupeKey({ ...task, status: "in_progress" }, tz)).toBe(key); // status change not a new reminder
+    const key5 = taskDeadlineDedupeKey(task, tz, "5h");
+    const key1 = taskDeadlineDedupeKey(task, tz, "1h");
+
+    expect(key5).toContain("abc");
+    expect(key5).not.toBe(key1);
+    expect(key5.endsWith(":5h")).toBe(true);
+    expect(key1.endsWith(":1h")).toBe(true);
+    expect(taskDeadlineDedupeKey({ ...task, status: "in_progress" }, tz, "5h")).toBe(key5); // status change is not a new occurrence
+    expect(taskDeadlineDedupeKey({ ...task, due_time: "10:00" }, tz, "5h")).not.toBe(key5); // reschedule => new occurrence
   });
 
   it("daily planning due when local time equals chosen HH:mm in user timezone", () => {

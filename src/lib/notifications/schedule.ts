@@ -7,6 +7,39 @@ export const DEFAULT_REMINDER_TIME = "08:00";
 /** Date-only tasks (no due_time) remind at the end of the due day, local time. */
 export const DATE_ONLY_DUE_TIME = "23:59";
 
+/**
+ * Web Push task deadline reminders fire before the deadline, never at/after it.
+ * `5h` covers the window from 5h before until 1h before; `1h` covers the last
+ * hour. A reminder whose window has closed is never sent, including on retry.
+ */
+export const TASK_REMINDER_LEAD_MS = {
+  "5h": 5 * 60 * 60 * 1000,
+  "1h": 60 * 60 * 1000,
+} as const;
+
+export type TaskReminderInterval = keyof typeof TASK_REMINDER_LEAD_MS;
+
+/** Ordered by lead time (largest first); each window ends when the next begins. */
+export const TASK_REMINDER_INTERVALS: readonly TaskReminderInterval[] = ["5h", "1h"];
+
+export const TASK_REMINDER_LABEL: Record<TaskReminderInterval, string> = {
+  "5h": "5 jam",
+  "1h": "1 jam",
+};
+
+export interface TaskReminderWindow {
+  interval: TaskReminderInterval;
+  /** First instant the reminder may be sent (dueAt - lead time). */
+  sendAtMs: number;
+  /** Exclusive end of the window: next reminder start, or the deadline itself. */
+  expiresAtMs: number;
+  /**
+   * When true, a task created after `sendAtMs` may still receive this reminder
+   * on the next cron check (used for the final 1h reminder).
+   */
+  allowLateCreation: boolean;
+}
+
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
 const TIME_RE = /^([01]\d|2[0-3]):([0-5]\d)$/;
 
@@ -148,11 +181,58 @@ export function taskDeadlineAtUtcMs(task: TaskDeadlineInput, timeZone: string): 
   return zonedTimeToUtc(task.due_date, dueTime, safeTimeZone(timeZone));
 }
 
-/** Stable dedupe key per task + scheduled occurrence. Rescheduling creates a new occurrence. */
-export function taskDeadlineDedupeKey(task: TaskDeadlineInput, timeZone: string): string {
+/** Stable dedupe key per task + deadline occurrence + reminder interval. */
+export function taskDeadlineDedupeKey(
+  task: TaskDeadlineInput,
+  timeZone: string,
+  interval: TaskReminderInterval,
+): string {
   const atMs = taskDeadlineAtUtcMs(task, timeZone);
   const occurrence = atMs === null ? `date:${task.due_date ?? ""}` : new Date(atMs).toISOString();
-  return `${task.id}:${occurrence}`;
+  return `${task.id}:${occurrence}:${interval}`;
+}
+
+/**
+ * Reminder windows for a task deadline, in owner-local timezone.
+ * Returns an empty list when the task has no valid deadline.
+ */
+export function taskReminderWindows(task: TaskDeadlineInput, timeZone: string): TaskReminderWindow[] {
+  const dueAtMs = taskDeadlineAtUtcMs(task, timeZone);
+  if (dueAtMs === null) return [];
+  return TASK_REMINDER_INTERVALS.map((interval, index) => {
+    const next = TASK_REMINDER_INTERVALS[index + 1];
+    return {
+      interval,
+      sendAtMs: dueAtMs - TASK_REMINDER_LEAD_MS[interval],
+      // The deadline itself is the exclusive end of the last window, so nothing
+      // is ever pushed at/after the deadline (the in-app center handles that).
+      expiresAtMs: next ? dueAtMs - TASK_REMINDER_LEAD_MS[next] : dueAtMs,
+      // A 5h reminder is stale if the task did not exist 5h before the deadline;
+      // the final 1h reminder may still reach tasks created within the last hour.
+      allowLateCreation: next === undefined,
+    };
+  });
+}
+
+/**
+ * A reminder window is eligible when `now` is inside it. The first (5h) window
+ * also requires the task to have existed when it opened, so a task created
+ * later does not receive a stale "5 hours left" push; the final (1h) window
+ * accepts late-created tasks from their creation instant until the deadline.
+ */
+export function isTaskReminderDue(
+  window: TaskReminderWindow,
+  nowMs: number,
+  taskCreatedAtMs?: number | null,
+): boolean {
+  const createdAtMs =
+    typeof taskCreatedAtMs === "number" && Number.isFinite(taskCreatedAtMs) ? taskCreatedAtMs : null;
+  if (!window.allowLateCreation && createdAtMs !== null && createdAtMs > window.sendAtMs) return false;
+  const eligibleFromMs =
+    window.allowLateCreation && createdAtMs !== null
+      ? Math.max(window.sendAtMs, createdAtMs)
+      : window.sendAtMs;
+  return nowMs >= eligibleFromMs && nowMs < window.expiresAtMs;
 }
 
 export function dailyPlanningDedupeKey(timeZone: string, now: Date = new Date()): string {
