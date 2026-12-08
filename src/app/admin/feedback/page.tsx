@@ -10,6 +10,7 @@ import { listFeedback } from "@/features/admin/feedback-data";
 import { FEEDBACK_CATEGORIES, FEEDBACK_STATUSES, FEEDBACK_STATUS_LABEL, type FeedbackStatus } from "@/features/feedback/schema";
 import { SectionError } from "@/features/admin/components/Stat";
 import { FeedbackStatusForm } from "@/features/feedback/components/FeedbackStatusForm";
+import { ScrollToFocus } from "@/features/admin/components/ScrollToFocus";
 import { cn } from "@/lib/utils";
 
 export const dynamic = "force-dynamic";
@@ -25,8 +26,18 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
   const category = first(sp.category) || "all";
   const search = first(sp.q);
   const page = Math.max(1, Number(first(sp.page) || "1") || 1);
+  const focusId = first(sp.focus);
+  const FOCUS_ID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+  const validFocusId = FOCUS_ID_RE.test(focusId) ? focusId : "";
 
-  const result = await listFeedback({ status, category, search, page, pageSize: 20 });
+  const result = await listFeedback({
+    status,
+    category,
+    search,
+    page,
+    pageSize: 20,
+    focusId: validFocusId || undefined,
+  });
 
   const href = (p: number) => {
     const u = new URLSearchParams();
@@ -66,6 +77,8 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
           <button type="submit" className="inline-flex min-h-[44px] shrink-0 items-center rounded-lg bg-primary px-4 py-2.5 text-sm font-medium text-primary-foreground hover:bg-primary-hover">Terapkan</button>
         </form>
 
+        {validFocusId ? <ScrollToFocus targetId={`feedback-${validFocusId}`} /> : null}
+
         {!result.ok ? <div className="mt-4"><SectionError title="Feedback gagal dimuat" message={result.error} /></div> : (
           <>
             <p className="mt-4 text-xs text-muted-foreground">{result.data.total} feedback · halaman {result.data.page}/{result.data.pageCount}</p>
@@ -73,7 +86,14 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
               {result.data.items.length === 0 ? (
                 <p className="rounded-xl border border-dashed border-border px-4 py-8 text-center text-sm text-muted-foreground">Tidak ada feedback yang cocok.</p>
               ) : result.data.items.map((f) => (
-                <article key={f.id} className="min-w-0 rounded-xl border border-border bg-surface p-4">
+                <article
+                  key={f.id}
+                  id={`feedback-${f.id}`}
+                  className={cn(
+                    "min-w-0 scroll-mt-24 rounded-xl border border-border bg-surface p-4",
+                    validFocusId === f.id && "ring-2 ring-primary",
+                  )}
+                >
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <div className="flex flex-wrap items-center gap-2">
                       <span className="rounded-md bg-canvas px-2 py-0.5 text-[11px] font-medium text-ink">{f.category}</span>

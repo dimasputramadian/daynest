@@ -32,10 +32,12 @@ export interface WebPushPayload {
 }
 
 export function safeTimeZone(value: string | null | undefined, fallback = DEFAULT_TIMEZONE): string {
-  if (typeof value !== "string" || value.length === 0 || value.length > 64) return fallback;
+  if (typeof value !== "string") return fallback;
+  const trimmed = value.trim();
+  if (trimmed.length === 0 || trimmed.length > 64) return fallback;
   try {
-    new Intl.DateTimeFormat("en", { timeZone: value });
-    return value;
+    new Intl.DateTimeFormat("en", { timeZone: trimmed });
+    return trimmed;
   } catch {
     return fallback;
   }
@@ -127,7 +129,8 @@ export function zonedTimeToUtc(dateOnly: string, timeHm: string, timeZone: strin
 }
 
 function normalizeDueTime(value: string | null | undefined): string | null {
-  if (value === null || value === undefined || value === "") return null;
+  if (value === null || value === undefined) return null;
+  if (typeof value === "string" && value.trim() === "") return null;
   return normalizeReminderTime(value, DATE_ONLY_DUE_TIME);
 }
 
@@ -135,7 +138,8 @@ function normalizeDueTime(value: string | null | undefined): string | null {
  * Deadline instant (UTC epoch ms) for a task, evaluated in the owner's timezone.
  * - `due_date` required; incomplete checks happen at the caller.
  * - `due_time` (local `HH:mm`, seconds tolerated) when present.
- * - Date-only tasks fall back to `DATE_ONLY_DUE_TIME` local on the due date.
+ * - Date-only / blank due_time tasks fall back to `DATE_ONLY_DUE_TIME` (23:59) local on the due date,
+ *   matching migration 0008 (`coalesce(v_task.due_time, time '23:59')`).
  * Returns `null` when no valid `due_date`.
  */
 export function taskDeadlineAtUtcMs(task: TaskDeadlineInput, timeZone: string): number | null {

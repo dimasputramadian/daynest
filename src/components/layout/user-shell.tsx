@@ -25,6 +25,7 @@ import { cn } from "@/lib/utils";
 import { ThemeToggle } from "@/components/layout/theme-toggle";
 import { signOutAction } from "@/features/auth/actions/auth-actions";
 import { IconTooltip } from "@/components/ui/icon-tooltip";
+import { InAppNotificationCenter } from "@/features/notifications/InAppNotificationCenter";
 import { PwaInstallMenuItem } from "@/features/pwa/PwaInstallMenuItem";
 import { NestMark } from "@/components/brand/nest-mark";
 import { UserAvatar } from "@/components/brand/user-avatar";
@@ -98,6 +99,7 @@ export function UserShell({
           </Link>
         </div>
         <div className="flex items-center gap-2">
+          <InAppNotificationCenter kind="task_deadline" placement="mobile" />
           <ThemeToggle />
           <UserMenuButton displayName={displayName} email={email} isAdmin={isAdmin} avatarUrl={avatarUrl} />
         </div>
@@ -228,6 +230,7 @@ export function UserShell({
               <p className="text-sm text-muted-foreground">Ruang kerja pribadi</p>
             </div>
             <div className="flex items-center gap-2">
+              <InAppNotificationCenter kind="task_deadline" placement="desktop" />
               <ThemeToggle />
             </div>
           </header>

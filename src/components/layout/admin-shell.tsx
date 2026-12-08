@@ -20,6 +20,10 @@ import { ThemeToggle } from "@/components/layout/theme-toggle";
 import { signOutAction } from "@/features/auth/actions/auth-actions";
 import { IconTooltip } from "@/components/ui/icon-tooltip";
 import { NestMark } from "@/components/brand/nest-mark";
+import { InAppNotificationCenter } from "@/features/notifications/InAppNotificationCenter";
+
+const notificationClassName =
+  "shrink-0 text-sidebar-foreground hover:bg-sidebar-hover hover:text-sidebar-foreground focus-visible:ring-sidebar-ring";
 
 const nav = [
   { href: "/admin", label: "Overview", icon: LayoutDashboard },
@@ -67,7 +71,10 @@ export function AdminShell({
             daynest <span className="font-sans text-xs uppercase tracking-[0.14em] text-sidebar-muted-foreground">Admin</span>
           </span>
         </div>
-        <ThemeToggle className="shrink-0 text-sidebar-foreground hover:bg-sidebar-hover hover:text-sidebar-foreground focus-visible:ring-sidebar-ring" />
+        <div className="flex shrink-0 items-center gap-2">
+          <InAppNotificationCenter kind="feedback_new" className={notificationClassName} placement="mobile" />
+          <ThemeToggle className="shrink-0 text-sidebar-foreground hover:bg-sidebar-hover hover:text-sidebar-foreground focus-visible:ring-sidebar-ring" />
+        </div>
       </header>
 
       {mobileOpen ? (
@@ -140,7 +147,10 @@ export function AdminShell({
         <div className="min-w-0 flex-1">
           <header className="sticky top-0 z-20 hidden h-16 items-center justify-between border-b border-border bg-canvas/95 px-6 backdrop-blur-sm lg:flex">
             <p className="min-w-0 break-words text-sm text-muted-foreground">Monitoring operasional Daynest</p>
-            <ThemeToggle />
+            <div className="flex items-center gap-2">
+              <InAppNotificationCenter kind="feedback_new" placement="desktop" />
+              <ThemeToggle />
+            </div>
           </header>
           <main className="min-w-0 flex-1 px-4 py-6 sm:px-6 lg:px-8 lg:py-8">{children}</main>
         </div>

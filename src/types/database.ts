@@ -1,5 +1,8 @@
 export type AppRole = "user" | "admin";
 
+/** In-app notification kinds (matches in_app_notifications.kind check constraint). */
+export type InAppNotificationKind = "task_deadline" | "feedback_new";
+
 /** Colors allowed for task categories (matches `public.category_color` enum). */
 export type CategoryColor =
   | "forest-green"
@@ -533,6 +536,47 @@ export type Database = {
             referencedRelation: "tasks";
             referencedColumns: ["id"];
           },
+        ];
+      };
+      in_app_notifications: {
+        Row: {
+          id: string;
+          user_id: string;
+          kind: InAppNotificationKind;
+          title: string;
+          message: string;
+          url: string;
+          entity_id: string;
+          dedupe_key: string;
+          read_at: string | null;
+          created_at: string;
+        };
+        Insert: {
+          id?: string;
+          user_id: string;
+          kind: InAppNotificationKind;
+          title: string;
+          message: string;
+          url: string;
+          entity_id: string;
+          dedupe_key: string;
+          read_at?: string | null;
+          created_at?: string;
+        };
+        Update: {
+          id?: string;
+          user_id?: string;
+          kind?: InAppNotificationKind;
+          title?: string;
+          message?: string;
+          url?: string;
+          entity_id?: string;
+          dedupe_key?: string;
+          read_at?: string | null;
+          created_at?: string;
+        };
+        Relationships: [
+          { foreignKeyName: "in_app_notifications_user_id_fkey"; columns: ["user_id"]; isOneToOne: false; referencedRelation: "profiles"; referencedColumns: ["id"]; },
         ];
       };
       feedback: {
