@@ -1,5 +1,6 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
-import { render, screen, fireEvent, cleanup } from "@testing-library/react";
+import { render, screen, fireEvent, cleanup, act } from "@testing-library/react";
+import { renderToString } from "react-dom/server";
 import { BreathingExercise } from "@/features/breathing/components/BreathingExercise";
 
 function stubEnv() {
@@ -68,6 +69,22 @@ describe("Phase 6 - BreathingExercise rendering", () => {
     // countdown region + progressbar
     expect(screen.getByLabelText(/Sisa sesi/)).toBeInTheDocument();
     expect(screen.getByRole("progressbar", { name: "Progres sesi" })).toBeInTheDocument();
+  });
+
+  it("exits guests to the landing page and signed-in users to the account home", () => {
+    const { rerender } = render(<BreathingExercise />);
+    expect(screen.getByLabelText("Keluar dari Breathe")).toHaveAttribute("href", "/");
+
+    rerender(<BreathingExercise isAuthenticated />);
+    expect(screen.getByLabelText("Keluar dari Breathe")).toHaveAttribute("href", "/today");
+  });
+
+  it("server and first client render the same exit link for everyone (hydration-safe)", () => {
+    // Auth is server-derived and a stale/prefetched RSC payload must never cause
+    // a server/client href mismatch. SSR must always emit the guest href.
+    const serverHtml = renderToString(<BreathingExercise isAuthenticated />);
+    expect(serverHtml).toContain('href="/"');
+    expect(serverHtml).not.toContain('href="/today"');
   });
 
   it("default technique is gentle (no hold), default duration 3 minutes", () => {
@@ -139,5 +156,41 @@ describe("Phase 6 - controls state machine", () => {
     expect(getRadio(/1 menit/)).toHaveAttribute("aria-checked", "true");
     fireEvent.click(getRadio(/5 menit/));
     expect(getRadio(/5 menit/)).toHaveAttribute("aria-checked", "true");
+  });
+
+  it("ignores a stale playback result after the session is stopped", async () => {
+    let resolvePlay: (() => void) | null = null;
+    class FakeAudio {
+      loop = false;
+      preload = "";
+      volume = 1;
+      muted = false;
+      currentTime = 0;
+      src = "";
+      error = null;
+      readyState = 0;
+      paused = true;
+      addEventListener = vi.fn();
+      removeAttribute = vi.fn();
+      play = vi.fn(
+        () =>
+          new Promise<void>((resolve) => {
+            resolvePlay = resolve;
+          }),
+      );
+      pause = vi.fn();
+    }
+    vi.stubGlobal("Audio", FakeAudio as unknown as typeof Audio);
+
+    render(<BreathingExercise />);
+    fireEvent.click(getButton(/Mulai/));
+    // Stop before play() settles: the late result belongs to the dead session.
+    fireEvent.click(getButton(/Selesai/));
+    await act(async () => {
+      resolvePlay?.();
+      await Promise.resolve();
+    });
+
+    expect(screen.queryByRole("status")).toBeNull();
   });
 });

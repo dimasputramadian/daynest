@@ -28,7 +28,10 @@ export const dateOnlySchema = z
   .string()
   .trim()
   .regex(/^\d{4}-\d{2}-\d{2}$/, "Format tanggal harus YYYY-MM-DD")
-  .refine((v) => !Number.isNaN(Date.parse(v)), "Tanggal tidak valid");
+  .refine((v) => {
+    const timestamp = Date.parse(v);
+    return Number.isFinite(timestamp) && new Date(timestamp).toISOString().slice(0, 10) === v;
+  }, "Tanggal tidak valid");
 
 /** Optional ISO date; empty string / null becomes null. */
 export const optionalDateSchema = z
@@ -36,11 +39,13 @@ export const optionalDateSchema = z
   .optional()
   .transform((v) => emptyToNull(v ?? null));
 
+export const requiredDeadlineDateSchema = optionalDateSchema.pipe(z.string({ error: "Tanggal deadline wajib diisi" }));
+
 /** `HH:mm` or `HH:mm:ss`. */
 export const timeOnlySchema = z
   .string()
   .trim()
-  .regex(/^\d{2}:\d{2}(:\d{2})?$/, "Format waktu harus HH:mm");
+  .regex(/^([01]\d|2[0-3]):[0-5]\d(:[0-5]\d)?$/, "Waktu deadline tidak valid");
 
 export const optionalTimeSchema = z
   .union([timeOnlySchema, z.literal(""), z.null()])
@@ -64,7 +69,7 @@ const taskFormBaseSchema = z.object({
     .optional()
     .transform((v) => emptyToNull(v ?? null)),
   planned_date: optionalDateSchema,
-  due_date: optionalDateSchema,
+  due_date: requiredDeadlineDateSchema,
   due_time: optionalTimeSchema,
   estimated_duration_minutes: z
     .union([z.coerce.number().int().positive("Durasi harus lebih dari 0"), z.literal(""), z.null()])
@@ -76,11 +81,7 @@ const taskFormBaseSchema = z.object({
     .transform((v) => emptyToNull(v ?? null)),
 });
 
-// due_time requires due_date (mirrors DB constraint tasks_due_time_only_with_date)
-export const taskFormSchema = taskFormBaseSchema.refine((v) => !(v.due_time && !v.due_date), {
-  message: "Waktu deadline hanya boleh diisi bila tanggal deadline diisi",
-  path: ["due_time"],
-});
+export const taskFormSchema = taskFormBaseSchema;
 
 export type TaskFormValues = z.input<typeof taskFormSchema>;
 export type TaskFormOutput = z.output<typeof taskFormSchema>;

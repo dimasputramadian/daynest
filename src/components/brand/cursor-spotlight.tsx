@@ -5,7 +5,7 @@ import * as React from "react";
 const GLOW_SIZE = 320; // px diameter of the soft spotlight
 
 /**
- * Landing-hero cursor spotlight. A soft sage/forest radial glow that follows
+ * Cursor spotlight for image containers. A soft sage/forest glow that follows
  * the pointer. Purely decorative (`pointer-events:none`), disabled on touch,
  * coarse pointers, reduced motion (system + in-app `.reduce-motion`), and while
  * the page is hidden. rAF-throttled; CSS vars + transform only; no React state
@@ -16,7 +16,8 @@ export function CursorSpotlight() {
 
   React.useEffect(() => {
     const el = ref.current;
-    if (!el) return;
+    const parent = el?.parentElement;
+    if (!el || !parent) return;
 
     const hoverFine = window.matchMedia("(hover: hover) and (pointer: fine)");
     const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
@@ -36,18 +37,17 @@ export function CursorSpotlight() {
     const flush = () => {
       raf = 0;
       if (!active || !visible || motionBlocked()) return;
-      el.style.setProperty("--spotlight-x", `${pendingX}px`);
-      el.style.setProperty("--spotlight-y", `${pendingY}px`);
+      const rect = parent.getBoundingClientRect();
+      el.style.setProperty("--spotlight-x", `${pendingX - rect.left - parent.clientLeft}px`);
+      el.style.setProperty("--spotlight-y", `${pendingY - rect.top - parent.clientTop}px`);
       el.style.opacity = "1";
     };
 
     const onMove = (event: PointerEvent) => {
       if (event.pointerType !== "mouse" && event.pointerType !== "pen") return;
       if (motionBlocked() || !visible) return;
-      const rect = el.parentElement?.getBoundingClientRect();
-      if (!rect) return;
-      pendingX = event.clientX - rect.left;
-      pendingY = event.clientY - rect.top;
+      pendingX = event.clientX;
+      pendingY = event.clientY;
       active = true;
       if (!raf) raf = window.requestAnimationFrame(flush);
     };
@@ -70,9 +70,9 @@ export function CursorSpotlight() {
       if (motionBlocked()) onLeave();
     };
 
-    const parent = el.parentElement;
-    parent?.addEventListener("pointermove", onMove, { passive: true });
-    parent?.addEventListener("pointerleave", onLeave);
+    parent.addEventListener("pointermove", onMove, { passive: true });
+    parent.addEventListener("pointerleave", onLeave);
+    parent.addEventListener("pointercancel", onLeave);
     document.addEventListener("visibilitychange", onVisibility);
     reduceMotion.addEventListener("change", onMotionChange);
     const observer = new MutationObserver(onMotionChange);
@@ -80,8 +80,9 @@ export function CursorSpotlight() {
 
     return () => {
       if (raf) window.cancelAnimationFrame(raf);
-      parent?.removeEventListener("pointermove", onMove);
-      parent?.removeEventListener("pointerleave", onLeave);
+      parent.removeEventListener("pointermove", onMove);
+      parent.removeEventListener("pointerleave", onLeave);
+      parent.removeEventListener("pointercancel", onLeave);
       document.removeEventListener("visibilitychange", onVisibility);
       reduceMotion.removeEventListener("change", onMotionChange);
       observer.disconnect();

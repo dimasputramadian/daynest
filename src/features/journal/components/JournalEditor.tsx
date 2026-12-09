@@ -183,6 +183,7 @@ export function JournalEditor({
     const base = (sel || "").trim();
     setSelectedText(base);
     setTaskTitle(base.slice(0, 500));
+    setTaskDue("");
     setTaskError(null); setCreatedTaskId(null); setTaskOpen(true);
   }
   async function submitTask(e: React.FormEvent) {
@@ -198,7 +199,7 @@ export function JournalEditor({
         title: taskTitle.trim(),
         priority: taskPriority || null,
         category_id: taskCategory || null,
-        due_date: taskDue || null,
+        due_date: taskDue,
       });
       if (res.status === "error") { setTaskError(res.message); return; } // keep sheet open; text stays
       setCreatedTaskId(res.id ?? null);
@@ -341,9 +342,9 @@ export function JournalEditor({
               </select>
             </label>
             <label className="grid gap-1 text-sm">Kategori (opsional)
-              <select className={selectClass} value={taskCategory} onChange={(e) => setTaskCategory(e.target.value)}><option value="">Tanpa kategori</option>{categories.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}</select>
+              <select className={selectClass} value={taskCategory} onChange={(e) => setTaskCategory(e.target.value)}><option value="">Belum dikelompokkan</option>{categories.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}</select>
             </label>
-            <label className="grid gap-1 text-sm">Deadline (opsional)<Input type="date" value={taskDue} onChange={(e) => setTaskDue(e.target.value)} /></label>
+            <label className="grid gap-1 text-sm">Tanggal deadline<Input type="date" required value={taskDue} onChange={(e) => setTaskDue(e.target.value)} /></label>
             {taskError ? <p role="alert" className="text-sm text-danger">{taskError}</p> : null}
             <div className="flex justify-end gap-2"><Button type="button" variant="outline" disabled={taskBusy} onClick={() => setTaskOpen(false)}>Batal</Button><Button type="submit" disabled={taskBusy || taskTitle.trim() === "" || selectedText.trim() === ""}>{taskBusy ? "Menyimpan…" : "Simpan task"}</Button></div>
             {createdTaskId ? <p className="text-xs text-muted-foreground"><Check className="mr-1 inline h-3.5 w-3.5" /> Task dibuat. <Link href={`/tasks/${createdTaskId}`} className="font-medium text-ink underline">Buka task</Link></p> : null}

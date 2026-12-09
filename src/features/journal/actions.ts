@@ -107,7 +107,6 @@ export async function createTaskFromSelection(input: unknown): Promise<JournalAc
   const v = parsed.data;
   const priority = v.priority === "" || v.priority == null ? null : v.priority;
   const categoryId = v.category_id === "" || v.category_id == null ? null : v.category_id;
-  const dueDate = v.due_date === "" || v.due_date == null ? null : v.due_date;
 
   const supabase = await createClient();
 
@@ -131,7 +130,7 @@ export async function createTaskFromSelection(input: unknown): Promise<JournalAc
     status: "pending",
     priority,
     planned_date: null,
-    due_date: dueDate,
+    due_date: v.due_date,
     due_time: null,
     estimated_duration_minutes: null,
     completed_at: null,

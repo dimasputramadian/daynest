@@ -257,6 +257,28 @@ html.reduce-motion *::after {
 .animate-dn-dialog-overlay-out { animation: dn-dialog-overlay-out 0.14s ease-in; }
 .animate-dn-dialog-in { animation: dn-dialog-in 0.2s cubic-bezier(0.16, 1, 0.3, 1); }
 .animate-dn-dialog-out { animation: dn-dialog-out 0.14s ease-in; }
+
+@keyframes admin-page-in {
+  from { opacity: 0.88; translate: 0 5px; }
+  to { opacity: 1; translate: 0 0; }
+}
+@keyframes admin-drawer-in {
+  from { translate: -100% 0; }
+  to { translate: 0 0; }
+}
+@keyframes admin-drawer-out {
+  from { translate: 0 0; }
+  to { translate: -100% 0; }
+}
+.admin-page > div { animation: admin-page-in 240ms cubic-bezier(0.16, 1, 0.3, 1); }
+.admin-drawer[data-state="open"] { animation: admin-drawer-in 230ms cubic-bezier(0.16, 1, 0.3, 1); }
+.admin-drawer[data-state="closed"] {
+  animation: admin-drawer-out 170ms ease-in;
+  pointer-events: none;
+}
+.admin-drawer-overlay[data-state="open"] { animation: dn-dialog-overlay-in 180ms ease-out; }
+.admin-drawer-overlay[data-state="closed"] { animation: dn-dialog-overlay-out 170ms ease-in; }
+
 /* Hide default browser scrollbar while keeping scrolling functionality.
    Applied to scrollable sidebar regions; works in light and dark mode. */
 .no-scrollbar {
@@ -323,7 +345,7 @@ html.reduce-motion *::after {
 
 
 
-/* Cursor spotlight (landing hero): soft sage/forest glow, never intercepts pointer. */
+/* Cursor spotlight for photo backgrounds. */
 .cursor-spotlight {
   position: absolute;
   inset: 0;

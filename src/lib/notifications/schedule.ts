@@ -9,21 +9,23 @@ export const DATE_ONLY_DUE_TIME = "23:59";
 
 /**
  * Web Push task deadline reminders fire before the deadline, never at/after it.
- * `5h` covers the window from 5h before until 1h before; `1h` covers the last
- * hour. A reminder whose window has closed is never sent, including on retry.
+ * Each reminder covers the hour beginning at its lead time. A reminder whose
+ * window has closed is never sent, including on retry.
  */
 export const TASK_REMINDER_LEAD_MS = {
-  "5h": 5 * 60 * 60 * 1000,
+  "3h": 3 * 60 * 60 * 1000,
+  "2h": 2 * 60 * 60 * 1000,
   "1h": 60 * 60 * 1000,
 } as const;
 
 export type TaskReminderInterval = keyof typeof TASK_REMINDER_LEAD_MS;
 
 /** Ordered by lead time (largest first); each window ends when the next begins. */
-export const TASK_REMINDER_INTERVALS: readonly TaskReminderInterval[] = ["5h", "1h"];
+export const TASK_REMINDER_INTERVALS: readonly TaskReminderInterval[] = ["3h", "2h", "1h"];
 
 export const TASK_REMINDER_LABEL: Record<TaskReminderInterval, string> = {
-  "5h": "5 jam",
+  "3h": "3 jam",
+  "2h": "2 jam",
   "1h": "1 jam",
 };
 
@@ -207,18 +209,16 @@ export function taskReminderWindows(task: TaskDeadlineInput, timeZone: string): 
       // The deadline itself is the exclusive end of the last window, so nothing
       // is ever pushed at/after the deadline (the in-app center handles that).
       expiresAtMs: next ? dueAtMs - TASK_REMINDER_LEAD_MS[next] : dueAtMs,
-      // A 5h reminder is stale if the task did not exist 5h before the deadline;
-      // the final 1h reminder may still reach tasks created within the last hour.
+      // Earlier reminders require the task to have existed at the lead time.
+      // The final 1h reminder also reaches tasks created within the last hour.
       allowLateCreation: next === undefined,
     };
   });
 }
 
 /**
- * A reminder window is eligible when `now` is inside it. The first (5h) window
- * also requires the task to have existed when it opened, so a task created
- * later does not receive a stale "5 hours left" push; the final (1h) window
- * accepts late-created tasks from their creation instant until the deadline.
+ * A reminder window is eligible when `now` is inside it and the task existed
+ * when it opened. The final window also accepts tasks created within that hour.
  */
 export function isTaskReminderDue(
   window: TaskReminderWindow,

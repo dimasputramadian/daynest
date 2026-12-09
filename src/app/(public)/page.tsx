@@ -38,7 +38,6 @@ export default function LandingPage() {
 
       <main>
         <section className="relative mx-auto grid w-full max-w-6xl gap-10 overflow-hidden rounded-[24px] px-5 pb-16 pt-8 sm:px-8 lg:grid-cols-[1.1fr_0.9fr] lg:items-end lg:pb-24 lg:pt-14">
-          <CursorSpotlight />
           <Image
             src="/images/landing-hero.webp"
             alt=""
@@ -49,6 +48,7 @@ export default function LandingPage() {
             priority
           />
           <div className="absolute inset-0 bg-canvas/70 dark:bg-canvas/80" aria-hidden="true" />
+          <CursorSpotlight />
           <div className="relative z-10 max-w-2xl">
             <p className="text-xs font-semibold uppercase tracking-[0.16em] text-accent">Mindful productivity</p>
             <h1 className="mt-5 font-serif text-5xl leading-[0.98] tracking-tight text-ink sm:text-6xl lg:text-7xl">

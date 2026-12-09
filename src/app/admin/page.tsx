@@ -1,19 +1,23 @@
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
+import Link from "next/link";
+import { ArrowRight, MessageSquareText } from "lucide-react";
 
 import { AdminShell } from "@/components/layout/admin-shell";
 import { requireAdmin } from "@/lib/auth/session";
 import { hasPublicEnv } from "@/lib/env";
-import { PageEnter } from "@/components/motion/page-enter";
+import { AdminPageHeader } from "@/features/admin/components/AdminPageHeader";
 import { getUserTimezone } from "@/features/tasks/data";
-import { adminRange, parseAdminPeriod, ADMIN_PERIOD_LABEL } from "@/features/admin/period";
+import { adminRange, parseAdminPeriod } from "@/features/admin/period";
 import { adminOverview, adminFeatureUsage } from "@/features/admin/data";
 import { AdminPeriodNav } from "@/features/admin/components/AdminPeriodNav";
 import { Stat, SectionError } from "@/features/admin/components/Stat";
 import { BarChart, type BarDatum } from "@/features/review/components/BarChart";
 
-export const metadata: Metadata = { title: "Admin Overview" };
+export const metadata: Metadata = { title: "Ringkasan admin" };
 export const dynamic = "force-dynamic";
+
+const count = new Intl.NumberFormat("id-ID");
 
 export default async function AdminPage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   if (!hasPublicEnv()) redirect("/login?setup=1");
@@ -31,47 +35,51 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
 
   return (
     <AdminShell displayName={profile.display_name || "Admin"} email={user.email ?? ""}>
-      <div className="w-full min-w-0">
-        <PageEnter immediate>
-          <p className="text-xs font-semibold uppercase tracking-[0.14em] text-accent">Overview</p>
-          <h1 className="mt-1 font-serif text-3xl tracking-tight text-ink sm:text-4xl">Dashboard admin</h1>
-          <p className="mt-2 max-w-2xl text-sm text-muted-foreground">
-            Monitoring operasional agregat. <span className="font-medium">Bukan</span> pengawasan data pribadi: tidak ada isi task, jurnal, Brain Dump, atau riwayat fokus individual.
-          </p>
-          <p className="mt-1 max-w-2xl text-xs text-muted-foreground">Pahami ritme penggunaan dan hal yang perlu perhatian. Pilih periode, lalu putuskan langkah operasional berikutnya.</p>
-        </PageEnter>
+      <div className="mx-auto w-full min-w-0 max-w-6xl">
+        <AdminPageHeader title="Ringkasan admin" description="Pantau kunjungan, aktivitas pengguna, dan feedback Daynest." />
 
-        <div className="mt-5"><AdminPeriodNav basePath="/admin" period={period} /></div>
-        <p className="mt-2 text-xs text-muted-foreground">Periode: {ADMIN_PERIOD_LABEL[period]} · {range.startLocal} s.d. {range.endLocal} · timezone {tz}</p>
+        <AdminPeriodNav basePath="/admin" period={period} range={range} />
 
-        <p className="mt-4 rounded-lg bg-canvas px-3 py-2 text-[11px] text-muted-foreground">
-          <span className="font-medium">Definisi:</span> Page views = event `page_view`. Pengguna aktif = pengguna terdaftar unik dengan event valid pada periode. Guest visits = `page_view` tamu (`user_id` null), dipisah. Event ≠ pengguna unik. Feedback belum ditinjau = status `new` pada periode. <span className="font-medium">Sanitized error</span> tidak diklaim tanpa sumber.
-        </p>
+        <section className="mt-6" aria-labelledby="admin-key-metrics">
+          <h2 id="admin-key-metrics" className="mb-3 font-serif text-xl text-ink">Metrik utama</h2>
+          {!overview.ok ? <SectionError title="Ringkasan gagal dimuat" message={overview.error} /> : (
+            <>
+              <div className="grid grid-cols-2 gap-2 sm:gap-3 xl:grid-cols-4">
+                <Stat featured label="Total akun" value={count.format(overview.data.total_users)} hint="Sejak Daynest berjalan" />
+                <Stat featured label="Pengguna aktif" value={count.format(overview.data.active_users)} hint="Akun unik yang beraktivitas" />
+                <Stat featured label="Tampilan halaman" value={count.format(overview.data.page_views)} hint="Tamu dan pengguna terdaftar" />
+                <Stat featured label="Feedback baru" value={count.format(overview.data.feedback_unreviewed)} hint="Belum ditinjau pada periode ini" />
+              </div>
+              <dl className="mt-3 grid grid-cols-2 rounded-xl border border-border bg-surface px-4 sm:grid-cols-3">
+                {([
+                  ["Akun baru", overview.data.new_users],
+                  ["Kunjungan tamu", overview.data.guest_visits],
+                  ["Kunjungan pengguna terdaftar", overview.data.registered_visits],
+                  ["Aktivitas fitur", overview.data.feature_events],
+                  ["Feedback masuk", overview.data.feedback_total],
+                ] as const).map(([label, value]) => (
+                  <div key={label} className="flex flex-col gap-1 border-t border-border px-2 py-3 first:border-t-0 [&:nth-child(2)]:border-t-0 sm:[&:nth-child(3)]:border-t-0">
+                    <dt className="text-xs text-muted-foreground">{label}</dt>
+                    <dd className="text-sm font-semibold tabular-nums text-ink">{count.format(value)}</dd>
+                  </div>
+                ))}
+              </dl>
+            </>
+          )}
+        </section>
 
-        {!overview.ok ? <div className="mt-4"><SectionError title="Overview gagal dimuat" message={overview.error} /></div> : (
-          <PageEnter className="mt-4">
-            <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,14rem),1fr))] gap-3">
-              <Stat label="Total pengguna" value={String(overview.data.total_users)} hint="terdaftar" />
-              <Stat label="Pengguna baru" value={String(overview.data.new_users)} hint="periode" />
-              <Stat label="Pengguna aktif" value={String(overview.data.active_users)} hint="unik, event valid" />
-              <Stat label="Total page views" value={String(overview.data.page_views)} hint="event page_view" />
-              <Stat label="Guest visits" value={String(overview.data.guest_visits)} hint="tamu, dipisah" />
-              <Stat label="Pengunjung terdaftar" value={String(overview.data.registered_visits)} hint="page_view user" />
-              <Stat label="Feature events" value={String(overview.data.feature_events)} hint="non page_view" />
-              <Stat label="Feedback masuk" value={String(overview.data.feedback_total)} hint="periode" />
-              <Stat label="Feedback belum ditinjau" value={String(overview.data.feedback_unreviewed)} hint="status new" />
-              <Stat label="Sanitized error" value="—" hint="tidak ada sumber; tidak dikarang" />
-            </div>
-          </PageEnter>
-        )}
+        <Link href="/admin/feedback?status=new" className="mt-4 flex min-h-12 items-center gap-3 rounded-xl border border-border bg-surface px-4 py-3 text-sm font-medium text-ink transition-colors hover:bg-secondary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+          <MessageSquareText className="size-4 shrink-0 text-primary" aria-hidden="true" />
+          <span className="flex-1">Tinjau feedback baru</span>
+          <ArrowRight className="size-4 shrink-0" aria-hidden="true" />
+        </Link>
 
-        <div className="mt-4">
+        <div className="mt-5">
           {!features.ok ? <SectionError title="Penggunaan fitur gagal dimuat" message={features.error} /> : (
-            <BarChart title="Penggunaan fitur" unit="event" data={featureData} seriesLabel="Event" valueLabel="Event" emptyMessage="Belum ada event penggunaan fitur pada periode ini." />
+            <BarChart scrollable title="Penggunaan fitur" unit="event" data={featureData} seriesLabel="Event" valueLabel="Event" emptyMessage="Belum ada event penggunaan fitur pada periode ini." />
           )}
         </div>
 
-        <p className="mt-4 text-[11px] text-muted-foreground">Privasi: agregat saja; tidak ada data pribadi; tidak ada service-role di browser; RLS + RPC admin-only.</p>
       </div>
     </AdminShell>
   );

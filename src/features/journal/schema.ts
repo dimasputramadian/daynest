@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { CONTENT_MAX, JOURNAL_ENTRY_TYPES, TITLE_MAX } from "@/features/journal/types";
+import { requiredDeadlineDateSchema } from "@/features/tasks/schema";
 
 const dateOnly = z.string().trim().regex(/^\d{4}-\d{2}-\d{2}$/, "Format tanggal harus YYYY-MM-DD").refine((v) => !Number.isNaN(Date.parse(v)), "Tanggal tidak valid");
 
@@ -35,6 +36,6 @@ export const createTaskFromSelectionSchema = z.object({
   title: z.string().trim().min(1, "Judul task wajib diisi").max(500, "Judul task maksimal 500 karakter"),
   priority: z.union([z.enum(["P1", "P2", "P3", "P4"]), z.literal(""), z.null()]).optional(),
   category_id: z.union([z.string().uuid(), z.literal(""), z.null()]).optional(),
-  due_date: z.union([dateOnly, z.literal(""), z.null()]).optional(),
+  due_date: requiredDeadlineDateSchema,
 });
 export type CreateTaskFromSelectionInput = z.input<typeof createTaskFromSelectionSchema>;

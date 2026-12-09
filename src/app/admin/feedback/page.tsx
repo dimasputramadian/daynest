@@ -1,11 +1,12 @@
 import { redirect } from "next/navigation";
 import Link from "next/link";
-import { Search } from "lucide-react";
+import { ChevronDown, Search } from "lucide-react";
 
 import { AdminShell } from "@/components/layout/admin-shell";
 import { requireAdmin } from "@/lib/auth/session";
 import { hasPublicEnv } from "@/lib/env";
-import { PageEnter } from "@/components/motion/page-enter";
+import { AdminPagination } from "@/features/admin/components/AdminPagination";
+import { AdminPageHeader } from "@/features/admin/components/AdminPageHeader";
 import { listFeedback } from "@/features/admin/feedback-data";
 import { FEEDBACK_CATEGORIES, FEEDBACK_STATUSES, FEEDBACK_STATUS_LABEL, type FeedbackStatus } from "@/features/feedback/schema";
 import { SectionError } from "@/features/admin/components/Stat";
@@ -51,37 +52,33 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
   return (
     <AdminShell displayName={profile.display_name || "Admin"} email={user.email ?? ""}>
       <div className="mx-auto w-full min-w-0 max-w-6xl">
-        <PageEnter immediate>
-          <p className="text-xs font-semibold uppercase tracking-[0.14em] text-accent">Feedback</p>
-          <h1 className="mt-1 font-serif text-3xl tracking-tight text-ink">Feedback Management</h1>
-          <p className="mt-2 text-sm text-muted-foreground">Feedback yang dikirim pengguna. Teks aman (tanpa raw HTML). Ubah status; catatan admin opsional. Konfirmasi sebelum tindakan.</p>
-          <p className="mt-1 max-w-2xl text-xs text-muted-foreground">Sampaikan balasan singkat lewat catatan, lalu perbarui status. Filter + cari untuk meninjau yang masih baru.</p>
-        </PageEnter>
+        <AdminPageHeader title="Feedback" description="Tinjau masukan pengguna, ubah status, dan tambahkan catatan." />
 
-        <form method="get" className="mt-5 flex min-w-0 flex-wrap items-end gap-2">
-          <label className="min-w-0 flex-1 break-words text-sm font-medium text-ink">Cari
-            <div className="mt-1 flex min-w-0 items-center gap-2"><Search className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden="true" /><input name="q" defaultValue={search} placeholder="Cari pesan" className="h-11 w-full min-w-0 rounded-lg border border-border bg-canvas px-3 text-sm text-ink outline-none focus-visible:ring-2 focus-visible:ring-ring" /></div>
+        <form method="get" className="mt-5 flex min-w-0 flex-wrap items-end gap-3 rounded-xl border border-border bg-surface p-4" aria-label="Filter feedback">
+          <label className="min-w-0 flex-[1_0_100%] text-sm font-medium text-ink sm:flex-[1_1_13rem]">Cari
+            <div className="relative mt-1"><Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden="true" /><input name="q" defaultValue={search} placeholder="Cari pesan" className="h-11 w-full min-w-0 rounded-lg border border-border bg-canvas pl-9 pr-3 text-sm text-ink outline-none focus-visible:ring-2 focus-visible:ring-ring" /></div>
           </label>
-          <label className="min-w-0 break-words text-sm font-medium text-ink">Status
+          <label className="min-w-0 flex-1 text-sm font-medium text-ink sm:flex-none">Status
             <select name="status" defaultValue={status} className="mt-1 h-11 w-full max-w-full rounded-lg border border-border bg-canvas px-3 text-sm text-ink outline-none focus-visible:ring-2 focus-visible:ring-ring">
               <option value="all">Semua</option>
               {FEEDBACK_STATUSES.map((s) => <option key={s} value={s}>{FEEDBACK_STATUS_LABEL[s]}</option>)}
             </select>
           </label>
-          <label className="min-w-0 break-words text-sm font-medium text-ink">Kategori
+          <label className="min-w-0 flex-1 text-sm font-medium text-ink sm:flex-none">Kategori
             <select name="category" defaultValue={category} className="mt-1 h-11 w-full max-w-full rounded-lg border border-border bg-canvas px-3 text-sm text-ink outline-none focus-visible:ring-2 focus-visible:ring-ring">
               <option value="all">Semua</option>
               {FEEDBACK_CATEGORIES.map((c) => <option key={c} value={c}>{c}</option>)}
             </select>
           </label>
-          <button type="submit" className="inline-flex min-h-[44px] shrink-0 items-center rounded-lg bg-primary px-4 py-2.5 text-sm font-medium text-primary-foreground hover:bg-primary-hover">Terapkan</button>
+          <button type="submit" className="inline-flex min-h-11 items-center justify-center rounded-lg bg-primary px-4 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">Terapkan filter</button>
+          {(search || status !== "all" || category !== "all" || validFocusId) ? <Link href="/admin/feedback" className="inline-flex min-h-11 items-center justify-center rounded-lg border border-border px-3 text-sm font-medium text-ink transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">Reset</Link> : null}
         </form>
 
         {validFocusId ? <ScrollToFocus targetId={`feedback-${validFocusId}`} /> : null}
 
         {!result.ok ? <div className="mt-4"><SectionError title="Feedback gagal dimuat" message={result.error} /></div> : (
           <>
-            <p className="mt-4 text-xs text-muted-foreground">{result.data.total} feedback · halaman {result.data.page}/{result.data.pageCount}</p>
+            <p className="mt-4 text-xs text-muted-foreground">{result.data.total} feedback ·</p>
             <div className="mt-3 space-y-3">
               {result.data.items.length === 0 ? (
                 <p className="rounded-xl border border-dashed border-border px-4 py-8 text-center text-sm text-muted-foreground">Tidak ada feedback yang cocok.</p>
@@ -103,15 +100,17 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
                     <time className="text-[11px] text-muted-foreground" dateTime={f.created_at}>{new Date(f.created_at).toLocaleString("id-ID")}</time>
                   </div>
                   {/* safe text render; no raw HTML */}
-                  <p className="mt-2 whitespace-pre-wrap break-words text-sm text-ink">{f.message}</p>
-                  <FeedbackStatusForm id={f.id} status={(f.status as FeedbackStatus) ?? "new"} adminNote={f.admin_note ?? ""} />
+                  <p className="mt-3 whitespace-pre-wrap break-words text-sm leading-relaxed text-ink">{f.message}</p>
+                  <details className="group mt-4 border-t border-border pt-2" open={validFocusId === f.id || undefined}>
+                    <summary className="flex min-h-11 w-fit cursor-pointer list-none items-center gap-2 rounded-md px-2 text-sm font-medium text-primary transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring [&::-webkit-details-marker]:hidden">
+                      Kelola feedback <ChevronDown className="size-4 transition-transform group-open:rotate-180" aria-hidden="true" />
+                    </summary>
+                    <FeedbackStatusForm id={f.id} status={(f.status as FeedbackStatus) ?? "new"} adminNote={f.admin_note ?? ""} />
+                  </details>
                 </article>
               ))}
             </div>
-            <nav className="mt-4 flex items-center justify-between" aria-label="Pagination">
-              {result.data.page > 1 ? <Link href={href(result.data.page - 1)} className="inline-flex min-h-[44px] items-center rounded-lg border border-border px-3 py-2 text-sm hover:bg-muted">Sebelumnya</Link> : <span />}
-              {result.data.page < result.data.pageCount ? <Link href={href(result.data.page + 1)} className="inline-flex min-h-[44px] items-center rounded-lg border border-border px-3 py-2 text-sm hover:bg-muted">Berikutnya</Link> : <span />}
-            </nav>
+            <AdminPagination page={result.data.page} pageCount={result.data.pageCount} href={href} />
           </>
         )}
       </div>

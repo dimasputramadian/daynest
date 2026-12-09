@@ -45,11 +45,19 @@ test.describe("authenticated task management", () => {
     await expect(page.getByRole("navigation", { name: /Tampilan task/i })).toBeVisible();
   });
 
-  test("quick add + complete + reopen + delete a task", async ({ page }) => {
+  test("mobile task creation scrolls to the form and requires a deadline", async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 650 });
     await page.goto("/tasks");
     const title = `E2E task ${Date.now()}`;
-    await page.getByLabel(/Tambah task cepat/i).fill(title);
-    await page.getByRole("button", { name: /Tambah cepat/i }).click();
+    await page.getByRole("button", { name: /Tugas baru/i }).click();
+    const formHeading = page.getByRole("heading", { name: "Tugas baru" });
+    await expect(formHeading).toBeFocused();
+    await expect(formHeading).toBeInViewport();
+    await page.getByLabel(/^Judul$/i).fill(title);
+    await page.getByRole("button", { name: /Buat tugas/i }).click();
+    await expect(page.getByText("Tanggal deadline wajib diisi")).toBeVisible();
+    await page.getByLabel(/Tanggal deadline/i).fill("2099-12-31");
+    await page.getByRole("button", { name: /Buat tugas/i }).click();
     await expect(page.getByText(title).first()).toBeVisible({ timeout: 10_000 });
 
     // complete

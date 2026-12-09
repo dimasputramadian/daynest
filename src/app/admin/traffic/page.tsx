@@ -3,9 +3,9 @@ import { redirect } from "next/navigation";
 import { AdminShell } from "@/components/layout/admin-shell";
 import { requireAdmin } from "@/lib/auth/session";
 import { hasPublicEnv } from "@/lib/env";
-import { PageEnter } from "@/components/motion/page-enter";
+import { AdminPageHeader } from "@/features/admin/components/AdminPageHeader";
 import { getUserTimezone } from "@/features/tasks/data";
-import { adminRange, parseAdminPeriod, ADMIN_PERIOD_LABEL } from "@/features/admin/period";
+import { adminRange, parseAdminPeriod } from "@/features/admin/period";
 import { adminTraffic } from "@/features/admin/data";
 import { AdminPeriodNav } from "@/features/admin/components/AdminPeriodNav";
 import { Stat, SectionError } from "@/features/admin/components/Stat";
@@ -29,14 +29,8 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
   return (
     <AdminShell displayName={profile.display_name || "Admin"} email={user.email ?? ""}>
       <div className="mx-auto w-full min-w-0 max-w-6xl">
-        <PageEnter immediate>
-          <p className="text-xs font-semibold uppercase tracking-[0.14em] text-accent">Traffic</p>
-          <h1 className="mt-1 font-serif text-3xl tracking-tight text-ink">Traffic analytics</h1>
-          <p className="mt-2 text-sm text-muted-foreground">Analytics internal agregat. Page views ≠ pengguna unik; guest dipisah; route disanitasi (tanpa query sensitif).</p>
-          <p className="mt-1 max-w-2xl text-xs text-muted-foreground">Lihat pola kunjungan untuk mengenali halaman yang berguna. Angka ini bukan konten pengguna.</p>
-        </PageEnter>
-        <div className="mt-5"><AdminPeriodNav basePath="/admin/traffic" period={period} /></div>
-        <p className="mt-2 text-xs text-muted-foreground">{ADMIN_PERIOD_LABEL[period]} · {range.startLocal} s.d. {range.endLocal} · {tz}</p>
+        <AdminPageHeader title="Lalu lintas" description="Bandingkan kunjungan per hari dan lihat halaman yang paling sering dibuka." />
+        <AdminPeriodNav basePath="/admin/traffic" period={period} range={range} />
 
         {!traffic.ok ? <div className="mt-4"><SectionError title="Traffic gagal dimuat" message={traffic.error} /></div> : (
           <>
@@ -46,8 +40,8 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
               <Stat small label="Guest visits" value={String(traffic.data.guest_visits)} />
               <Stat small label="Pengunjung terdaftar" value={String(traffic.data.registered_visits)} />
             </div>
-            <div className="mt-4"><BarChart title="Kunjungan per hari" unit="kunjungan" data={dayData} seriesLabel="Page views" series2Label="Pengguna aktif" valueLabel="Kunjungan" emptyMessage="Belum ada traffic pada periode ini." /></div>
-            <div className="mt-3"><BarChart title="Halaman paling sering dikunjungi" unit="kunjungan" data={routeData} seriesLabel="Kunjungan" valueLabel="Kunjungan" emptyMessage="Belum ada data halaman." /></div>
+            <div className="mt-4"><BarChart scrollable title="Kunjungan per hari" unit="kunjungan" data={dayData} seriesLabel="Page views" series2Label="Pengguna aktif" valueLabel="Kunjungan" emptyMessage="Belum ada traffic pada periode ini." /></div>
+            <div className="mt-3"><BarChart scrollable title="Halaman paling sering dikunjungi" unit="kunjungan" data={routeData} seriesLabel="Kunjungan" valueLabel="Kunjungan" emptyMessage="Belum ada data halaman." /></div>
           </>
         )}
       </div>

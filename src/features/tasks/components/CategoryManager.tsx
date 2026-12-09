@@ -22,7 +22,7 @@ export function CategoryManager({ categories }: { categories: Category[] }) {
       <div className="flex items-center justify-between">
         <h2 className="font-serif text-lg tracking-tight text-ink">Kategori</h2>
       </div>
-      <p className="mt-1 text-xs text-muted-foreground">Kelola kategori milikmu. Menghapus kategori tidak menghapus task.</p>
+      <p className="mt-1 text-sm text-muted-foreground">Buat kelompok seperti Kerja, Kuliah, atau Pribadi. Tugas dari kategori yang dihapus akan tetap tersimpan sebagai belum dikelompokkan.</p>
 
       <ul className="mt-3 grid gap-2">
         {categories.length === 0 ? (

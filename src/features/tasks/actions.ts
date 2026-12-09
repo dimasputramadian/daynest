@@ -81,7 +81,7 @@ export async function createTask(input: unknown): Promise<TaskActionResult> {
       priority: v.priority,
       planned_date: v.planned_date,
       due_date: v.due_date,
-      due_time: v.due_date ? v.due_time : null,
+      due_time: v.due_time,
       estimated_duration_minutes: v.estimated_duration_minutes,
       completed_at: status === "completed" ? nowIso() : null,
     })
@@ -92,30 +92,6 @@ export async function createTask(input: unknown): Promise<TaskActionResult> {
   revalidateTasks(data.id);
   trackServerEvent({ eventName: "task_created", eventId: crypto.randomUUID(), route: "/tasks", feature: "tasks" });
   return ok("Task dibuat.", data.id);
-}
-
-/** Quick add: only a title is required. */
-export async function quickAddTask(input: unknown): Promise<TaskActionResult> {
-  const user = await getCurrentUser();
-  if (!user) return invalid("Sesi tidak ditemukan. Silakan masuk kembali.");
-
-  const titleSchema = taskFormSchema.pick({ title: true });
-  const parsed = titleSchema.safeParse(
-    typeof input === "string" ? { title: input } : input,
-  );
-  if (!parsed.success) return invalid("Judul task wajib diisi.", fieldErrorsFrom(parsed.error));
-
-  const supabase = await createClient();
-  const { data, error } = await supabase
-    .from("tasks")
-    .insert({ user_id: user.id, title: parsed.data.title, status: "pending" })
-    .select("id")
-    .single();
-
-  if (error || !data) return invalid(friendlyDbError(error?.message));
-  revalidateTasks(data.id);
-  trackServerEvent({ eventName: "task_created", eventId: crypto.randomUUID(), route: "/tasks", feature: "tasks" });
-  return ok("Task ditambahkan.", data.id);
 }
 
 export async function updateTask(input: unknown): Promise<TaskActionResult> {
@@ -152,7 +128,7 @@ export async function updateTask(input: unknown): Promise<TaskActionResult> {
       priority: v.priority,
       planned_date: v.planned_date,
       due_date: v.due_date,
-      due_time: v.due_date ? v.due_time : null,
+      due_time: v.due_time,
       estimated_duration_minutes: v.estimated_duration_minutes,
       completed_at: completedAtFor(status, prevCompletedAt),
     })

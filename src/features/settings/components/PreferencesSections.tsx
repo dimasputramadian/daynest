@@ -14,6 +14,11 @@ import { PushPermissionControls } from "@/features/notifications/PushPermissionC
 import { SettingsField, SettingsResult, SettingsSection, inlineError, useSettingsAction } from "@/features/settings/components/SettingsShared";
 import { TimerAudio } from "@/lib/audio/timer-sounds";
 import { TIMER_SOUND_FILES, soundAvailable } from "@/lib/audio/timer-sounds";
+import {
+  NotificationSound,
+  readNotificationSoundEnabled,
+  writeNotificationSoundEnabled,
+} from "@/lib/audio/notification-sound";
 import { THEME_VALUES, REDUCED_MOTION_VALUES, type ReducedMotionValue, type ThemeValue } from "@/features/settings/schema";
 
 const TIMEZONES = [
@@ -59,21 +64,28 @@ const MOTION_COPY: Record<ReducedMotionValue, { label: string; description: stri
 
 type SectionKey = "appearance" | "productivity" | "notifications";
 
+const subscribeHydration = () => () => {};
+
 export function PreferencesSections({ initial }: { initial: SettingsPreferences }) {
   const router = useRouter();
   const { theme: activeTheme, setTheme } = useTheme();
+  const hydrated = React.useSyncExternalStore(subscribeHydration, () => true, () => false);
   const [prefs, setPrefs] = React.useState<SettingsPreferences>(initial);
   const [savedFrom, setSavedFrom] = React.useState<SectionKey | null>(null);
   const { pending, result, run } = useSettingsAction();
   const audioRef = React.useRef<TimerAudio | null>(null);
+  const notificationSoundRef = React.useRef<NotificationSound | null>(null);
   const [soundReady, setSoundReady] = React.useState<boolean | null>(null);
   const [previewing, setPreviewing] = React.useState(false);
+  const [notificationSoundEnabled, setNotificationSoundEnabled] = React.useState(true);
+  const [previewingNotification, setPreviewingNotification] = React.useState(false);
 
-  // next-themes applies the locally stored theme before paint (no flash). Once
-  // mounted, `activeTheme` is the truth; before that we fall back to the account
-  // preference so server and client markup match.
+  // next-themes reads local storage during its first browser render. Keep
+  // the server's radio selection through hydration, then show the device theme.
   const selectedTheme: ThemeValue =
-    activeTheme === "light" || activeTheme === "dark" || activeTheme === "system" ? activeTheme : prefs.theme;
+    hydrated && (activeTheme === "light" || activeTheme === "dark" || activeTheme === "system")
+      ? activeTheme
+      : prefs.theme;
 
   React.useEffect(() => {
     // next-themes applies an existing local choice before paint. Only when no
@@ -99,11 +111,23 @@ export function PreferencesSections({ initial }: { initial: SettingsPreferences 
     };
   }, []);
 
+  // Device-local preference; read after mount so server and client markup match.
+  React.useEffect(() => {
+    queueMicrotask(() => setNotificationSoundEnabled(readNotificationSoundEnabled()));
+  }, []);
+
   React.useEffect(() => {
     audioRef.current = new TimerAudio();
     return () => {
       audioRef.current?.cleanup();
       audioRef.current = null;
+    };
+  }, []);
+
+  React.useEffect(() => {
+    return () => {
+      notificationSoundRef.current?.cleanup();
+      notificationSoundRef.current = null;
     };
   }, []);
 
@@ -117,6 +141,8 @@ export function PreferencesSections({ initial }: { initial: SettingsPreferences 
 
   const save = (from: SectionKey) => {
     setSavedFrom(from);
+    // The in-app notification sound preference is device-local (no migration).
+    if (from === "notifications") writeNotificationSoundEnabled(notificationSoundEnabled);
     run(() => updatePreferences({ ...prefs, theme: selectedTheme }), {
       onSuccess: (next) => {
         toast.success(next.message);
@@ -134,6 +160,29 @@ export function PreferencesSections({ initial }: { initial: SettingsPreferences 
       else toast.success("Pratinjau suara diputar.");
     } finally {
       setPreviewing(false);
+    }
+  };
+
+  const toggleNotificationSound = (enabled: boolean) => {
+    setNotificationSoundEnabled(enabled);
+    writeNotificationSoundEnabled(enabled);
+    toast.success(enabled ? "Suara notifikasi diaktifkan." : "Suara notifikasi dimatikan.");
+  };
+
+  const previewNotificationSound = async () => {
+    if (previewingNotification) return;
+    setPreviewingNotification(true);
+    try {
+      const sound = (notificationSoundRef.current ??= new NotificationSound());
+      if (await sound.preview()) {
+        toast.success("Pratinjau suara notifikasi diputar.");
+      } else {
+        // A failed media element may keep its error until it is replaced.
+        sound.cleanup();
+        toast.error("Suara notifikasi belum bisa diputar. Coba lagi.");
+      }
+    } finally {
+      setPreviewingNotification(false);
     }
   };
 
@@ -368,7 +417,7 @@ export function PreferencesSections({ initial }: { initial: SettingsPreferences 
       <SettingsSection
         id="notifikasi"
         title="Notifikasi"
-        description="Pengingat deadline task dan daily planning lewat Web Push. Deadline diingatkan 5 jam dan 1 jam sebelumnya; zona waktu mengikuti pengaturan produktivitas."
+        description="Pengingat deadline task dan daily planning lewat Web Push. Zona waktu mengikuti pengaturan produktivitas."
       >
         <form
           onSubmit={(event) => {
@@ -385,7 +434,7 @@ export function PreferencesSections({ initial }: { initial: SettingsPreferences 
               <span className="min-w-0">
                 <span className="block text-sm font-medium text-ink">Pengingat deadline task</span>
                 <span className="mt-0.5 block text-xs leading-5 text-muted-foreground">
-                  Kirim notifikasi 5 jam dan 1 jam sebelum deadline task yang belum selesai. Task tanpa jam
+                  Kirim notifikasi 3, 2, dan 1 jam sebelum deadline task yang belum selesai. Task tanpa jam
                   deadline dianggap pukul 23:59. Task selesai tidak diingatkan; setelah deadline lewat,
                   pengingat muncul di Notification Center.
                 </span>
@@ -430,6 +479,38 @@ export function PreferencesSections({ initial }: { initial: SettingsPreferences 
                   />
                 </SettingsField>
               </div>
+            </div>
+          </div>
+
+          <div className="space-y-4 rounded-xl border border-border bg-surface px-4 py-3">
+            <label htmlFor="in-app-sound-enabled" className="flex items-start justify-between gap-4">
+              <span className="min-w-0">
+                <span className="block text-sm font-medium text-ink">Suara notifikasi dalam aplikasi</span>
+                <span className="mt-0.5 block text-xs leading-5 text-muted-foreground">
+                  Bunyi singkat untuk pengingat deadline yang diterima saat tab Daynest aktif, task yang
+                  baru terlambat, dan feedback baru. Suara notifikasi di luar tab mengikuti pengaturan perangkat.
+                </span>
+              </span>
+              <ToggleSwitch
+                id="in-app-sound-enabled"
+                checked={notificationSoundEnabled}
+                onChange={toggleNotificationSound}
+              />
+            </label>
+
+            <div className="flex flex-wrap items-center gap-2 border-t border-border pt-4">
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => void previewNotificationSound()}
+                disabled={previewingNotification}
+              >
+                <Play className="h-4 w-4" aria-hidden="true" />
+                {previewingNotification ? "Memutar..." : "Coba suara notifikasi"}
+              </Button>
+              <span className="inline-flex items-center gap-1 text-xs text-muted-foreground">
+                <Volume2 className="h-3.5 w-3.5" aria-hidden="true" /> Pengaturan suara disimpan di perangkat ini.
+              </span>
             </div>
           </div>
 

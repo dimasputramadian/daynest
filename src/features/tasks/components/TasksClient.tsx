@@ -1,10 +1,11 @@
 "use client";
 
-import { useMemo, useState, useTransition } from "react";
+import { useEffect, useMemo, useRef, useState, useTransition } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
-import { motion, AnimatePresence, useReducedMotion } from "motion/react";
+import { motion, AnimatePresence } from "motion/react";
+import { useEffectiveReducedMotion } from "@/components/layout/motion-preferences";
 import {
   Search, Plus, ChevronLeft, ChevronRight, Filter, ArrowUpDown, ListChecks, Inbox as InboxIcon,
   CalendarClock, CheckCircle2, LayoutList, Clock, AlertTriangle, FolderOpen, RotateCcw,
@@ -17,8 +18,8 @@ import { TaskForm } from "@/features/tasks/components/TaskForm";
 import { CategoryManager } from "@/features/tasks/components/CategoryManager";
 import { PrioritySelect } from "@/features/tasks/components/PrioritySelect";
 import { PriorityBadge } from "@/features/tasks/components/PriorityBadge";
-import { quickAddTask, createTask, setTaskStatus } from "@/features/tasks/actions";
-import { isOverdue, isInboxTask, isUpcomingTask, isTodayTask } from "@/features/tasks/time";
+import { createTask, setTaskStatus } from "@/features/tasks/actions";
+import { isOverdue, isInboxTask, isUpcomingTask } from "@/features/tasks/time";
 import { formatDateOnly, formatTime, formatDuration, subtaskProgress, STATUS_LABEL, CATEGORY_COLOR_VAR } from "@/features/tasks/format";
 import type { Category, Task, TaskView } from "@/features/tasks/types";
 import { FILTER_STATUSES, SORT_FIELDS, type SortField, type SortDirection, type FilterStatus } from "@/features/tasks/schema";
@@ -56,7 +57,7 @@ export function TasksClient({
   today: string;
 }) {
   const router = useRouter();
-  const reduce = useReducedMotion();
+  const reduce = useEffectiveReducedMotion();
   const [pending, startTransition] = useTransition();
 
   const [query, setQuery] = useState("");
@@ -69,8 +70,27 @@ export function TasksClient({
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(10);
   const [showForm, setShowForm] = useState(false);
-  const [quickTitle, setQuickTitle] = useState("");
   const [showCategories, setShowCategories] = useState(false);
+  const createButtonRef = useRef<HTMLButtonElement>(null);
+  const formHeadingRef = useRef<HTMLHeadingElement>(null);
+
+  useEffect(() => {
+    if (!showForm) return;
+    const heading = formHeadingRef.current;
+    if (!heading) return;
+    const frame = requestAnimationFrame(() => {
+      heading.focus({ preventScroll: true });
+      if (window.matchMedia("(width < 64rem)").matches) {
+        heading.scrollIntoView({ block: "start", behavior: reduce ? "instant" : "smooth" });
+      }
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [showForm, reduce]);
+
+  const closeForm = () => {
+    setShowForm(false);
+    createButtonRef.current?.focus();
+  };
 
   // ---- view filtering ----
   const viewFiltered = useMemo(() => {
@@ -130,21 +150,7 @@ export function TasksClient({
 
   const hasActiveFilters = query !== "" || filterStatus !== "all" || filterCategory !== "all" || filterPriority !== "all" || filterOverdue;
 
-  const todayTasks = useMemo(() => tasks.filter((t) => isTodayTask(t, today)), [tasks, today]);
-
   // ---- mutations ----
-  const submitQuickAdd = (e: React.FormEvent) => {
-    e.preventDefault();
-    const title = quickTitle.trim();
-    if (!title) return;
-    startTransition(async () => {
-      const res = await quickAddTask({ title });
-      if (res.status === "error") { toast.error(res.message); return; }
-      toast.success(res.message);
-      setQuickTitle("");
-    });
-  };
-
   const toggleComplete = (task: Task) => {
     const next = task.status === "completed" ? "pending" : "completed";
     startTransition(async () => {
@@ -163,22 +169,18 @@ export function TasksClient({
       {/* header */}
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <p className="text-xs font-semibold uppercase tracking-[0.14em] text-accent">Tasks</p>
-          <h1 className="mt-3 font-serif text-4xl tracking-tight text-ink sm:text-5xl">Manajemen Tugas</h1>
+          <h1 className="font-serif text-4xl tracking-tight text-ink sm:text-5xl">Manajemen Tugas</h1>
           <p className="mt-2 text-sm text-muted-foreground">
             {today ? <>Hari ini <span className="tabular-nums">{formatDateOnly(today)}</span> · </> : null}
             Zona waktu <span className="font-medium text-ink">{timezone}</span>
           </p>
-          <p className="mt-2 max-w-2xl text-sm leading-6 text-muted-foreground">
-            Kumpulkan semua tugas, pilih prioritas, dan tandai satu hal yang sudah selesai. Satu langkah kecil juga berarti.
-          </p>
         </div>
         <div className="flex flex-wrap gap-2">
           <Button variant="outline" onClick={() => setShowCategories((v) => !v)} aria-expanded={showCategories}>
-            <FolderOpen className="h-4 w-4" /> Kategori
+            <FolderOpen className="h-4 w-4" /> Kelola kategori
           </Button>
-          <Button onClick={() => setShowForm((v) => !v)} aria-expanded={showForm}>
-            <Plus className="h-4 w-4" /> Task baru
+          <Button ref={createButtonRef} onClick={() => showForm ? closeForm() : setShowForm(true)} aria-expanded={showForm} aria-controls={showForm ? "new-task-form" : undefined}>
+            <Plus className="h-4 w-4" /> Tugas baru
           </Button>
         </div>
       </div>
@@ -208,43 +210,29 @@ export function TasksClient({
         </ul>
       </nav>
 
-      {/* quick add */}
-      <form onSubmit={submitQuickAdd} className="mt-4 flex flex-col gap-2 sm:flex-row">
-        <Input
-          value={quickTitle}
-          onChange={(e) => setQuickTitle(e.target.value)}
-          placeholder="Tambah cepat: apa yang ingin kamu selesaikan?"
-          aria-label="Judul task cepat"
-          className="flex-1"
-        />
-        <Button type="submit" variant="secondary" disabled={pending || quickTitle.trim() === ""}>
-          <Plus className="h-4 w-4" /> Tambah cepat
-        </Button>
-      </form>
-
       {/* full create form */}
       <AnimatePresence initial={false}>
         {showForm ? (
           <motion.section
             key="new-task"
-            initial={reduce ? false : { opacity: 0, height: 0 }}
-            animate={{ opacity: 1, height: "auto" }}
-            exit={reduce ? undefined : { opacity: 0, height: 0 }}
+            id="new-task-form"
+            aria-labelledby="new-task-heading"
+            initial={reduce ? false : { opacity: 0 }}
+            animate={{ opacity: 1 }}
             transition={{ duration: 0.18 }}
-            className="overflow-hidden"
           >
-            <div className="mt-4 rounded-xl border border-border bg-surface p-5">
-              <h2 className="mb-4 font-serif text-xl tracking-tight text-ink">Task baru</h2>
+            <div className="mt-4 rounded-xl border border-border bg-surface p-4 sm:p-5">
+              <h2 ref={formHeadingRef} id="new-task-heading" tabIndex={-1} className="mb-4 scroll-mt-20 font-serif text-xl tracking-tight text-ink focus:outline-none">Tugas baru</h2>
               <TaskForm
                 categories={categories}
-                submitLabel="Buat task"
+                submitLabel="Buat tugas"
                 busy={pending}
-                onCancel={() => setShowForm(false)}
+                onCancel={closeForm}
                 onSubmit={async (values) => {
                   const res = await createTask(values);
                   if (res.status === "error") { toast.error(res.message); return; }
                   toast.success(res.message);
-                  setShowForm(false);
+                  closeForm();
                   router.refresh();
                 }}
               />
@@ -288,7 +276,7 @@ export function TasksClient({
 
           <select aria-label="Filter kategori" className={selectClass} value={filterCategory} onChange={(e) => { setFilterCategory(e.target.value); resetPage(); }}>
             <option value="all">Semua kategori</option>
-            <option value="">Tanpa kategori</option>
+            <option value="">Belum dikelompokkan</option>
             {categories.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
           </select>
 
@@ -353,10 +341,6 @@ export function TasksClient({
         </nav>
       ) : null}
 
-      {/* summary for today (informational; not Daily Top Three) */}
-      {view === "all" && todayTasks.length > 0 ? (
-        <p className="mt-4 text-xs text-muted-foreground">{todayTasks.length} task terjadwal hari ini.</p>
-      ) : null}
     </div>
   );
 }
@@ -409,7 +393,7 @@ function TaskRow({ task, timezone, pending, reduce, onToggle }: { task: Task; ti
               <span className={cn("inline-flex items-center gap-1", overdue ? "text-danger" : "text-muted-foreground")}>
                 Deadline {formatDateOnly(task.due_date)}{task.due_time ? ` ${formatTime(task.due_time)}` : ""}
               </span>
-            ) : null}
+            ) : !completed && <span className="text-muted-foreground">Belum ada deadline</span>}
             {task.estimated_duration_minutes != null ? <span className="inline-flex items-center gap-1 text-muted-foreground"><Clock className="h-3 w-3" /> {formatDuration(task.estimated_duration_minutes)}</span> : null}
             {progress.total > 0 ? (
               <span className="inline-flex items-center gap-1 text-muted-foreground"><ListChecks className="h-3 w-3" /> {progress.done}/{progress.total}</span>

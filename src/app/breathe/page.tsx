@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Image from "next/image";
 
+import { CursorSpotlight } from "@/components/brand/cursor-spotlight";
 import { BreathingExercise } from "@/features/breathing/components/BreathingExercise";
 import { canonicalFor } from "@/lib/site-url";
 import { getCurrentUser } from "@/lib/auth/session";
@@ -22,8 +23,10 @@ export const metadata: Metadata = {
  */
 export default async function Page() {
   let reducedMotion: ReducedMotionPreference = "system";
+  let isAuthenticated = false;
   try {
     const user = await getCurrentUser();
+    isAuthenticated = Boolean(user);
     if (user) {
       const supabase = await createClient();
       const { data } = await supabase.from("user_preferences").select("reduced_motion").eq("user_id", user.id).maybeSingle();
@@ -47,8 +50,9 @@ export default async function Page() {
       />
       {/* soft warm-paper/moss wash over the photo for readable, calm content */}
       <div className="absolute inset-0 bg-canvas/75 dark:bg-canvas/85" aria-hidden="true" />
+      <CursorSpotlight />
       <div className="relative z-10 min-h-dvh">
-        <BreathingExercise reducedMotion={reducedMotion} />
+        <BreathingExercise reducedMotion={reducedMotion} isAuthenticated={isAuthenticated} />
       </div>
     </div>
   );

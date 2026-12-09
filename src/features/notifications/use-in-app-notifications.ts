@@ -4,6 +4,12 @@ import * as React from "react";
 
 import { createClient } from "@/lib/supabase/client";
 import { hasPublicEnv } from "@/lib/env";
+import {
+  claimNotificationSoundOnce,
+  newUnreadNotificationIds,
+  NotificationSound,
+  readNotificationSoundEnabled,
+} from "@/lib/audio/notification-sound";
 import type { InAppNotification, InAppNotificationKind } from "@/lib/notifications/in-app";
 
 export const IN_APP_CHECK_INTERVAL_MS = 60_000; // check every 60s while app is active; no excessive polling
@@ -47,11 +53,59 @@ export function useInAppNotifications(
 
   const mountedRef = React.useRef(true);
   const inFlightRef = React.useRef<Promise<void> | null>(null);
+  // `null` = no successful poll yet: the first load only baselines existing ids.
+  const seenIdsRef = React.useRef<Set<string> | null>(null);
+  const soundRef = React.useRef<NotificationSound | null>(null);
 
   React.useEffect(() => {
     mountedRef.current = true;
     return () => {
       mountedRef.current = false;
+    };
+  }, []);
+
+  // A different notification kind is a different feed: baseline again.
+  React.useEffect(() => {
+    seenIdsRef.current = null;
+  }, [kind]);
+
+  // One chime per batch of new unread notifications, only while the app is
+  // visible, only when enabled, and only once across tabs.
+  const playSoundForNewNotifications = React.useCallback((ids: string[]) => {
+    if (typeof document === "undefined" || document.visibilityState !== "visible") return;
+    if (!readNotificationSoundEnabled()) return;
+    const id = ids[0];
+    if (!id || !claimNotificationSoundOnce(id)) return;
+    try {
+      if (!soundRef.current) soundRef.current = new NotificationSound();
+      soundRef.current.setEnabled(true);
+      void soundRef.current.play().catch(() => {
+        /* autoplay blocked / missing asset; notifications stay usable */
+      });
+    } catch {
+      /* audio unsupported; notifications stay usable */
+    }
+  }, []);
+
+  React.useEffect(() => {
+    if (!active || kind !== "task_deadline" || !("serviceWorker" in navigator)) return;
+    const serviceWorker = navigator.serviceWorker;
+    const onPush = (event: MessageEvent) => {
+      if (event.source !== serviceWorker.controller) return;
+      const data = event.data;
+      if (data?.type === "daynest:deadline-push" && typeof data.id === "string") {
+        playSoundForNewNotifications([data.id]);
+      }
+    };
+    serviceWorker.addEventListener("message", onPush);
+    return () => serviceWorker.removeEventListener("message", onPush);
+  }, [active, kind, playSoundForNewNotifications]);
+
+  // Release the lazily-created audio element on unmount.
+  React.useEffect(() => {
+    return () => {
+      soundRef.current?.cleanup();
+      soundRef.current = null;
     };
   }, []);
 
@@ -66,6 +120,7 @@ export function useInAppNotifications(
       if (!res.ok) {
         setError(res.status !== 401); // logged-out: silently empty, not an error
         if (res.status === 401) {
+          seenIdsRef.current = null;
           setNotifications([]);
           setUnreadCount(0);
         }
@@ -74,15 +129,22 @@ export function useInAppNotifications(
       const data = (await res.json()) as { ok: boolean; notifications?: InAppNotification[]; unreadCount?: number };
       if (!mountedRef.current) return;
       if (!data.ok) return;
-      setNotifications(Array.isArray(data.notifications) ? data.notifications : []);
+      const items = Array.isArray(data.notifications) ? data.notifications : [];
+      const previous = seenIdsRef.current;
+      const newIds = newUnreadNotificationIds(previous, items);
+      seenIdsRef.current = new Set(items.map((notification) => notification.id));
+      setNotifications(items);
       setUnreadCount(typeof data.unreadCount === "number" ? data.unreadCount : 0);
       setError(false);
+      // First successful load (baseline) never rings; later polls only ring for
+      // genuinely new unread items.
+      if (previous !== null && newIds.length > 0) playSoundForNewNotifications(newIds);
     } catch {
       if (mountedRef.current) setError(true);
     } finally {
       if (mountedRef.current) setLoading(false);
     }
-  }, [kind]);
+  }, [kind, playSoundForNewNotifications]);
 
   const checkNow = React.useCallback(async () => {
     if (inFlightRef.current) return inFlightRef.current;
@@ -171,11 +233,13 @@ export function useInAppNotifications(
     } = supabase.auth.onAuthStateChange((event) => {
       if (disposed) return;
       if (event === "SIGNED_OUT") {
+        seenIdsRef.current = null;
         setNotifications([]);
         setUnreadCount(0);
         return;
       }
       if (event === "SIGNED_IN" || event === "USER_UPDATED") {
+        seenIdsRef.current = null; // baseline the new account's feed silently
         setNotifications([]);
         setUnreadCount(0);
         void checkNow();

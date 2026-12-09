@@ -3,7 +3,7 @@ import { redirect } from "next/navigation";
 import { AdminShell } from "@/components/layout/admin-shell";
 import { requireAdmin } from "@/lib/auth/session";
 import { hasPublicEnv } from "@/lib/env";
-import { PageEnter } from "@/components/motion/page-enter";
+import { AdminPageHeader } from "@/features/admin/components/AdminPageHeader";
 import { getUserTimezone } from "@/features/tasks/data";
 import { adminRange, parseAdminPeriod } from "@/features/admin/period";
 import { adminFeatureUsage } from "@/features/admin/data";
@@ -50,27 +50,21 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
   return (
     <AdminShell displayName={profile.display_name || "Admin"} email={user.email ?? ""}>
       <div className="mx-auto w-full min-w-0 max-w-6xl">
-        <PageEnter immediate>
-          <p className="text-xs font-semibold uppercase tracking-[0.14em] text-accent">Feature Usage</p>
-          <h1 className="mt-1 font-serif text-3xl tracking-tight text-ink">Penggunaan fitur</h1>
-          <p className="mt-2 text-sm text-muted-foreground">Agregat per event & fitur. Event whitelist PRD FR-26. Tidak ada judul/isi task, jurnal, Brain Dump, nama task, atau data sensitif.</p>
-          <p className="mt-1 max-w-2xl text-xs text-muted-foreground">Pahami fitur yang benar-benar dipakai. Bila belum ada event, halaman kosong—bukan angka palsu.</p>
-        </PageEnter>
-        <div className="mt-5"><AdminPeriodNav basePath="/admin/features" period={period} /></div>
+        <AdminPageHeader title="Penggunaan fitur" description="Lihat jumlah aktivitas dan pengguna unik per fitur pada periode yang dipilih." />
+        <AdminPeriodNav basePath="/admin/features" period={period} range={range} />
 
         {!usage.ok ? <div className="mt-4"><SectionError title="Penggunaan fitur gagal dimuat" message={usage.error} /></div> : (
           <>
-            <div className="mt-4"><BarChart title="Event per kategori" unit="event" data={eventChart} seriesLabel="Event" series2Label="Pengguna unik" valueLabel="Event" emptyMessage="Belum ada event pada periode ini." /></div>
-            {featureChart.length ? <div className="mt-3"><BarChart title="Per kategori fitur" unit="event" data={featureChart} seriesLabel="Event" valueLabel="Event" /></div> : null}
+            <div className="mt-4"><BarChart scrollable title="Event per kategori" unit="event" data={eventChart} seriesLabel="Event" series2Label="Pengguna unik" valueLabel="Event" emptyMessage="Belum ada event pada periode ini." /></div>
+            {featureChart.length ? <div className="mt-3"><BarChart scrollable title="Per kategori fitur" unit="event" data={featureChart} seriesLabel="Event" valueLabel="Event" /></div> : null}
           </>
         )}
 
         <section className="mt-4 rounded-xl border border-border bg-surface p-4">
-          <h3 className="text-sm font-semibold text-ink">Cakupan fitur Daynest</h3>
+          <h2 className="text-sm font-semibold text-ink">Cakupan fitur Daynest</h2>
           <ul className="mt-3 grid grid-cols-[repeat(auto-fit,minmax(min(100%,14rem),1fr))] gap-2">
             {FEATURE_MAP.map((f) => <li key={f.label} className="min-w-0 break-words rounded-lg bg-canvas px-3 py-2 text-sm text-ink">{f.label}</li>)}
           </ul>
-          <p className="mt-3 text-[11px] text-muted-foreground">Pengukuran butuh event whitelist dipancarkan aplikasi + migration 0006 + data nyata; tanpa event, tampil kosong (bukan angka palsu).</p>
         </section>
       </div>
     </AdminShell>

@@ -397,7 +397,7 @@ export async function processNotifications(admin: Admin, now: Date = new Date())
   }
   result.tasksScanned = tasks.length;
 
-  // ---- task deadline reminders (5h + 1h before the deadline) ----
+  // ---- task deadline reminders (3h, 2h, and 1h before the deadline) ----
   for (const task of tasks) {
     if (task.status === "completed") continue; // defensive; query filters
     const subscriptions = subscriptionsByUser.get(task.user_id) ?? [];

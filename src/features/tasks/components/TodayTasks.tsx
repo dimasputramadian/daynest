@@ -7,18 +7,19 @@ import { Plus, CheckCircle2, AlertTriangle, ArrowRight, Inbox, CalendarClock } f
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { CompletionCheckbox } from "@/features/tasks/components/CompletionCheckbox";
-import { quickAddTask, setTaskStatus } from "@/features/tasks/actions";
+import { createTask, setTaskStatus } from "@/features/tasks/actions";
 import { formatTime, subtaskProgress, CATEGORY_COLOR_VAR } from "@/features/tasks/format";
 import { PriorityBadge } from "@/features/tasks/components/PriorityBadge";
 import type { Task } from "@/features/tasks/types";
 
 export function TodayTasks({
-  todayTasks, overdue, completedToday, inboxCount,
+  today, todayTasks, overdue, completedToday, inboxCount,
 }: {
-  todayTasks: Task[]; overdue: Task[]; completedToday: Task[]; inboxCount: number;
+  today: string; todayTasks: Task[]; overdue: Task[]; completedToday: Task[]; inboxCount: number;
 }) {
   const [pending, startTransition] = useTransition();
   const [quickTitle, setQuickTitle] = useState("");
+  const [dueDate, setDueDate] = useState(today);
 
   // Phase 3: count each unique task once; completed tasks not double-counted across groups.
   const uniqueTodayIds = new Set(todayTasks.map((t) => t.id));
@@ -30,9 +31,9 @@ export function TodayTasks({
   const submitQuickAdd = (e: React.FormEvent) => {
     e.preventDefault();
     const title = quickTitle.trim();
-    if (!title) return;
+    if (!title || !dueDate) return;
     startTransition(async () => {
-      const res = await quickAddTask({ title });
+      const res = await createTask({ title, due_date: dueDate });
       if (res.status === "error") toast.error(res.message); else { toast.success(res.message); setQuickTitle(""); }
     });
   };
@@ -47,8 +48,15 @@ export function TodayTasks({
   return (
     <div className="mt-8 space-y-6">
       {/* quick add */}
-      <form onSubmit={submitQuickAdd} className="flex flex-col gap-2 sm:flex-row">
-        <Input value={quickTitle} onChange={(e) => setQuickTitle(e.target.value)} placeholder="Apa yang ingin kamu selesaikan hari ini?" aria-label="Tambah task cepat" className="flex-1" />
+      <form onSubmit={submitQuickAdd} className="flex flex-col gap-2 sm:flex-row sm:items-end">
+        <label className="grid min-w-0 flex-1 gap-1.5 text-sm font-medium">
+          Judul tugas
+          <Input value={quickTitle} onChange={(e) => setQuickTitle(e.target.value)} placeholder="Apa yang ingin kamu selesaikan?" required />
+        </label>
+        <label className="grid min-w-0 gap-1.5 text-sm font-medium">
+          Tanggal deadline
+          <Input type="date" required value={dueDate} onChange={(e) => setDueDate(e.target.value)} />
+        </label>
         <Button type="submit" disabled={pending || quickTitle.trim() === ""}><Plus className="h-4 w-4" /> Tambah cepat</Button>
       </form>
 

@@ -174,7 +174,7 @@ export function CalendarClient({
         <DialogContent className="max-h-[90vh] overflow-y-auto">
           <DialogHeader>
             <DialogTitle>Tambah task · {formatSelected(selectedDate)}</DialogTitle>
-            <DialogDescription>Tanggal rencana terisi dengan tanggal terpilih. Deadline (due date) terpisah.</DialogDescription>
+            <DialogDescription>Tanggal terpilih dipakai sebagai tanggal rencana. Isi deadline sesuai batas penyelesaian tugas.</DialogDescription>
           </DialogHeader>
           <TaskForm
             categories={categories}

@@ -52,6 +52,7 @@ test.describe("Phase 3 authenticated", () => {
     // quick add unprioritized
     await page.getByRole("button", { name: /Tambah cepat/i }).click();
     await page.getByLabel(/Judul task/i).fill(title);
+    await page.getByLabel(/Tanggal deadline/i).fill("2099-12-31");
     await page.getByRole("button", { name: /Tambahkan/i }).click();
     await expect(page.getByText(title).first()).toBeVisible({ timeout: 10_000 });
 
@@ -68,8 +69,10 @@ test.describe("Phase 3 authenticated", () => {
   test("priority synchronization: list / matrix / detail share same priority", async ({ page }) => {
     await page.goto("/tasks");
     const title = `E2E sync ${Date.now()}`;
-    await page.getByLabel(/Judul task cepat/i).fill(title);
-    await page.getByRole("button", { name: /Tambah cepat/i }).click();
+    await page.getByRole("button", { name: /Tugas baru/i }).click();
+    await page.getByLabel(/^Judul$/i).fill(title);
+    await page.getByLabel(/Tanggal deadline/i).fill("2099-12-31");
+    await page.getByRole("button", { name: /Buat tugas/i }).click();
     await expect(page.getByText(title).first()).toBeVisible({ timeout: 10_000 });
 
     // set priority on list
@@ -86,6 +89,7 @@ test.describe("Phase 3 authenticated", () => {
     await page.getByRole("button", { name: /Task baru/i }).click();
     // answer important=yes, urgent=yes => P1
     const dialog = page.getByRole("dialog");
+    await dialog.getByText("Detail tambahan", { exact: true }).click();
     await dialog.getByText(/Apakah tugas ini penting\?/i).getByLabel(/^Ya$/i).check();
     await dialog.getByText(/Apakah tugas ini mendesak\?/i).getByLabel(/^Ya$/i).check();
     await expect(dialog.getByRole("button", { name: /Gunakan P1/i })).toBeVisible();

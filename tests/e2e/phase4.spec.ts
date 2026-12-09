@@ -80,8 +80,10 @@ test.describe("Phase 4 Focus — authenticated history", () => {
   test("start focus from a task", async ({ page }) => {
     await page.goto("/tasks");
     const title = `E2E focus ${Date.now()}`;
-    await page.getByLabel(/Judul task cepat/i).fill(title);
-    await page.getByRole("button", { name: /Tambah cepat/i }).click();
+    await page.getByRole("button", { name: /Tugas baru/i }).click();
+    await page.getByLabel(/^Judul$/i).fill(title);
+    await page.getByLabel(/Tanggal deadline/i).fill("2099-12-31");
+    await page.getByRole("button", { name: /Buat tugas/i }).click();
     await expect(page.getByText(title).first()).toBeVisible({ timeout: 10_000 });
     await page.getByRole("link", { name: `Start Focus "${title}"` }).first().click();
     await expect(page).toHaveURL(/\/focus\?task=/);

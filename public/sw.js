@@ -4,7 +4,7 @@
  * Network-only for navigations; offline fallback only on navigation failure.
  * No forced reload/skipWaiting on install (avoid disrupting focus/journal). */
 
-const VERSION = "30260f5e5fd30876";
+const VERSION = "aa1178b1a07136f7";
 const STATIC_CACHE = `daynest-static-${VERSION}`;
 const OFFLINE_URL = "/offline";
 
@@ -97,6 +97,27 @@ self.addEventListener("fetch", (event) => {
     return;
   }
 
+  // Audio: <audio> uses HTTP Range requests. The origin answers those with
+  // 206 Partial Content, which the Cache API refuses to store. Trying to cache
+  // it made cache.put() throw and the old catch returned an empty 504, which
+  // media elements report as MediaError code 4 ("Format error") with
+  // readyState 0 even though the file itself is valid. Prefer the network for
+  // Range requests; fall back to a complete cached file when offline.
+  if (path.startsWith("/audio/") && req.headers.has("range")) {
+    event.respondWith((async () => {
+      try {
+        return await fetch(req); // origin handles 206 + Content-Range correctly
+      } catch {
+        const cache = await caches.open(STATIC_CACHE);
+        const cached = await cache.match(req, { ignoreSearch: true });
+        // A full 200 body can satisfy a Range request; never serve a partial.
+        if (cached && cached.status === 200) return cached;
+        return new Response("", { status: 504 });
+      }
+    })());
+    return;
+  }
+
   // Static public assets only: cache-first, same-origin, non-opaque.
   if (isStaticAsset(path)) {
     event.respondWith((async () => {
@@ -105,9 +126,15 @@ self.addEventListener("fetch", (event) => {
       if (cached) return cached;
       try {
         const res = await fetch(req);
-        if (res && res.ok && res.type === "basic") {
-          // keep cache bounded: only known static types; Next static are versioned.
-          await cache.put(req, res.clone());
+        // Only complete 200 responses may be stored. Storing a 206 (or caching
+        // while streaming) poisons later playback and is unsupported.
+        if (res && res.type === "basic" && res.status === 200) {
+          try {
+            // keep cache bounded: only known static types; Next static are versioned.
+            await cache.put(req, res.clone());
+          } catch {
+            // Cache write is best-effort; never replace a good network response.
+          }
         }
         return res;
       } catch {
@@ -182,6 +209,12 @@ self.addEventListener("push", (event) => {
       await self.registration.showNotification(title, options);
     } catch {
       // Notification display failure must not break other push handling.
+    }
+
+    if (kind === "task_deadline") {
+      const windows = await self.clients.matchAll({ type: "window" });
+      const activeWindow = windows.find((client) => client.focused && client.visibilityState === "visible");
+      activeWindow?.postMessage({ type: "daynest:deadline-push", id: `${tag}:${timestamp}` });
     }
   })());
 });

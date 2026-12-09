@@ -173,11 +173,12 @@ describe("Daynest v1.1 processNotifications", () => {
     expect(sendNotificationMock).not.toHaveBeenCalled();
   });
 
-  it("task deadline: sends 5h then 1h before deadline, never at/after; opted-in + incomplete only; duplicate run sends nothing", async () => {
+  it("task deadline: sends 3h, 2h, then 1h before deadline, never at/after; opted-in + incomplete only; duplicate run sends nothing", async () => {
     const tz = "Asia/Jakarta";
     const localDate = "2026-12-07";
     const createdEarly = new Date(zonedTimeToUtc(localDate, "00:00", tz) ?? 0).toISOString();
-    const at5h = new Date(zonedTimeToUtc(localDate, "05:01", tz) ?? 0);
+    const at3h = new Date(zonedTimeToUtc(localDate, "07:01", tz) ?? 0);
+    const at2h = new Date(zonedTimeToUtc(localDate, "08:01", tz) ?? 0);
     const at1h = new Date(zonedTimeToUtc(localDate, "09:01", tz) ?? 0);
     const atDeadline = new Date(zonedTimeToUtc(localDate, "10:00", tz) ?? 0);
     const afterDeadline = new Date(zonedTimeToUtc(localDate, "10:30", tz) ?? 0);
@@ -198,12 +199,12 @@ describe("Daynest v1.1 processNotifications", () => {
       ],
     });
 
-    // 05:01 local = inside the 5h window (05:00–09:00).
-    const first = await processNotifications(admin as never, at5h);
+    // 07:01 local is inside the 3h window.
+    const first = await processNotifications(admin as never, at3h);
     expect(first.sent).toBe(2); // u1 + u2; u3 opted out; completed/no-date skipped
     expect(first.failed).toBe(0);
     expect(claimRows).toHaveLength(2);
-    expect(claimRows.every((row) => String(row.dedupe_key).endsWith(":5h"))).toBe(true);
+    expect(claimRows.every((row) => String(row.dedupe_key).endsWith(":3h"))).toBe(true);
 
     const endpointsCalled = sendNotificationMock.mock.calls.map((call) => endpointOf(call));
     expect(endpointsCalled).toContain("https://push.acme.com/u1");
@@ -218,26 +219,31 @@ describe("Daynest v1.1 processNotifications", () => {
     expect(p.title).toBe("Kirim proposal");
     expect(p.url).toBe("/tasks/t1");
     expect(String(p.tag)).toContain("t1");
-    expect(String(p.tag)).toContain("5h");
-    expect(String(p.body)).toContain("5 jam");
+    expect(String(p.tag)).toContain("3h");
+    expect(String(p.body)).toContain("3 jam");
     expect(p).not.toHaveProperty("p256dh");
     expect(p).not.toHaveProperty("auth");
 
     // Repeated cron run in the same window: claims already exist => no duplicates
     const afterFirstCount = sendNotificationMock.mock.calls.length;
-    const duplicate5h = await processNotifications(admin as never, at5h);
-    expect(duplicate5h.sent).toBe(0);
-    expect(duplicate5h.claimed).toBe(0);
+    const duplicate3h = await processNotifications(admin as never, at3h);
+    expect(duplicate3h.sent).toBe(0);
+    expect(duplicate3h.claimed).toBe(0);
     expect(sendNotificationMock.mock.calls.length).toBe(afterFirstCount);
 
-    // 09:01 local = inside the 1h window; the 5h occurrence is expired.
+    const middle = await processNotifications(admin as never, at2h);
+    expect(middle.sent).toBe(2);
+    expect(claimRows.filter((row) => String(row.dedupe_key).endsWith(":2h"))).toHaveLength(2);
+    expect(String(payloadOf(2).body)).toContain("2 jam");
+
+    // 09:01 local = inside the 1h window; the 3h occurrence is expired.
     const second = await processNotifications(admin as never, at1h);
     expect(second.sent).toBe(2);
-    const fiveHourCalls = sendNotificationMock.mock.calls.filter((call) => String(call[1]).includes("5 jam"));
+    const threeHourCalls = sendNotificationMock.mock.calls.filter((call) => String(call[1]).includes("3 jam"));
     const oneHourCalls = sendNotificationMock.mock.calls.filter((call) => String(call[1]).includes("1 jam"));
-    expect(fiveHourCalls).toHaveLength(2); // only the earlier 5h run, not re-sent
+    expect(threeHourCalls).toHaveLength(2); // only the earlier 3h run, not re-sent
     expect(oneHourCalls).toHaveLength(2);
-    expect(claimRows).toHaveLength(4);
+    expect(claimRows).toHaveLength(6);
     expect(claimRows.some((row) => String(row.dedupe_key).endsWith(":1h"))).toBe(true);
 
     // At and after the deadline: no Web Push at all (in-app center handles overdue).
@@ -282,8 +288,8 @@ describe("Daynest v1.1 processNotifications", () => {
     const tz = "Asia/Jakarta";
     const localDate = "2026-12-07";
     const createdEarly = new Date(zonedTimeToUtc(localDate, "00:00", tz) ?? 0).toISOString();
-    const at0501 = new Date(zonedTimeToUtc(localDate, "05:01", tz) ?? 0);
     const at0701 = new Date(zonedTimeToUtc(localDate, "07:01", tz) ?? 0);
+    const at0901 = new Date(zonedTimeToUtc(localDate, "09:01", tz) ?? 0);
 
     const tasks: FakeTask[] = [
       { id: "t1", user_id: "u1", title: "Geser deadline", status: "pending", due_date: localDate, due_time: "10:00", created_at: createdEarly },
@@ -294,19 +300,19 @@ describe("Daynest v1.1 processNotifications", () => {
       tasks,
     });
 
-    const first = await processNotifications(admin as never, at0501);
+    const first = await processNotifications(admin as never, at0701);
     expect(first.sent).toBe(1);
     const originalKey = String(claimRows[0]!.dedupe_key);
 
-    // Move the deadline to 12:00 local; the 5h occurrence for 12:00 opens at 07:00.
+    // Move the deadline to 12:00 local; the 3h occurrence for 12:00 opens at 09:00.
     tasks[0]!.due_time = "12:00";
     sendNotificationMock.mockClear();
-    const second = await processNotifications(admin as never, at0701);
+    const second = await processNotifications(admin as never, at0901);
     expect(second.sent).toBe(1);
     expect(claimRows).toHaveLength(2);
     expect(String(claimRows[1]!.dedupe_key)).not.toBe(originalKey);
 
-    const duplicate = await processNotifications(admin as never, at0701);
+    const duplicate = await processNotifications(admin as never, at0901);
     expect(duplicate.sent).toBe(0);
   });
 

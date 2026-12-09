@@ -20,6 +20,19 @@ describe("Phase 10 service worker", () => {
     expect(sw).not.toMatch(/cache\.(put|match)\([^\n]*(journal|tasks|profile|preferences|supabase)/i);
   });
 
+  it("handles media Range requests correctly and never caches partial content", () => {
+    // <audio> uses Range requests -> 206; the Cache API cannot store 206, so
+    // Range requests must go to the network and must never fall back to a 206.
+    expect(sw).toContain('path.startsWith("/audio/") && req.headers.has("range")');
+    expect(sw).toContain("return await fetch(req); // origin handles 206 + Content-Range correctly");
+    expect(sw).toContain("cached.status === 200");
+    // Only complete 200 responses may be written; res.ok would include 206.
+    expect(sw).toContain("res.type === \"basic\" && res.status === 200");
+    expect(sw).not.toContain("if (res && res.ok && res.type === \"basic\")");
+    // A cache-write failure must not replace a good network response with 504.
+    expect(sw).toContain("Cache write is best-effort; never replace a good network response.");
+  });
+
   it("caches only safe public assets incl /offline + brand logo; precache list has no private pages", () => {
     expect(sw).toContain('pathname.startsWith("/brand/")');
     expect(sw).toContain('"/brand/logo.svg"');

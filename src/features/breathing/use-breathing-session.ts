@@ -7,6 +7,7 @@ import {
   clampVolume,
   readStoredPrefs,
   writeStoredPrefs,
+  type BreathingPlaybackResult,
 } from "@/lib/audio/breathing-ambience";
 import {
   activeElapsedMs,
@@ -57,18 +58,21 @@ export interface BreathingSessionApi {
   announce: string;
   /** Attach to the scalable orb-circle node; driven imperatively (no per-frame React render). */
   orbRef: React.RefObject<HTMLDivElement | null>;
-  start: (technique: BreathingTechnique, durationMinutes: DurationMinutes) => void;
+  /** Resolves with the real ambience outcome; null when no attempt was made. */
+  start: (technique: BreathingTechnique, durationMinutes: DurationMinutes) => Promise<BreathingPlaybackResult | null>;
   pause: () => void;
-  resume: () => void;
+  resume: () => Promise<BreathingPlaybackResult | null>;
   reset: () => void;
   stop: () => void;
-  restart: (technique: BreathingTechnique, durationMinutes: DurationMinutes) => void;
+  restart: (technique: BreathingTechnique, durationMinutes: DurationMinutes) => Promise<BreathingPlaybackResult | null>;
   /** Nature ambience volume 0..1 (persisted per device). */
   audioVolume: number;
   /** Nature ambience muted (persisted per device); session still runs. */
   audioMuted: boolean;
   setAudioVolume: (volume: number) => void;
   setAudioMuted: (muted: boolean) => void;
+  /** Last reported ambience playback state (null before the first attempt). */
+  audioStatus: BreathingPlaybackResult | null;
 }
 
 /**
@@ -85,6 +89,7 @@ export function useBreathingSession(reduceMotion: boolean): BreathingSessionApi 
   // Nature ambience prefs (independent of breathing session; never blocks it).
   const [audioVolume, setAudioVolumeState] = useState(BREATHING_AMBIENCE_DEFAULT_VOLUME);
   const [audioMuted, setAudioMutedState] = useState(false);
+  const [audioStatus, setAudioStatus] = useState<BreathingPlaybackResult | null>(null);
 
   const sessionRef = useRef<BreathingSession>(createIdleSession({ techniqueId: "gentle", durationMs: 0 }));
   const ambienceRef = useRef<BreathingAmbience | null>(null);
@@ -98,6 +103,8 @@ export function useBreathingSession(reduceMotion: boolean): BreathingSessionApi 
   const completedRef = useRef(false);
   const runningRef = useRef(false); // guards double-start / overlapping loops
   const mountedRef = useRef(true);
+  // Invalidates in-flight play() results when a newer session/reset happens.
+  const playbackGenRef = useRef(0);
 
   useEffect(() => {
     reduceRef.current = reduceMotion;
@@ -134,6 +141,12 @@ export function useBreathingSession(reduceMotion: boolean): BreathingSessionApi 
     setAudioVolumeState(next);
     ambienceRef.current?.setVolume(next);
     writeStoredPrefs({ volume: next, muted: audioMutedRef.current });
+    // Keep the visible status truthful when the volume is changed live.
+    setAudioStatus((prev) => {
+      if (!prev || audioMutedRef.current) return prev;
+      if (next <= 0.01) return { state: "silent", detail: "Volume suara alam 0%." };
+      return prev.state === "silent" ? { state: "playing" } : prev;
+    });
   }, []);
 
   const setAudioMuted = useCallback((value: boolean) => {
@@ -142,6 +155,15 @@ export function useBreathingSession(reduceMotion: boolean): BreathingSessionApi 
     setAudioMutedState(next);
     ambienceRef.current?.setMuted(next);
     writeStoredPrefs({ volume: audioVolumeRef.current, muted: next });
+    // Muting does not stop the session; reflect that in the status line.
+    setAudioStatus((prev) => {
+      if (!prev) return prev;
+      if (next) return { state: "muted", detail: "Suara alam sedang dalam mode bisu." };
+      if (audioVolumeRef.current <= 0.01) {
+        return { state: "silent", detail: "Volume suara alam 0%." };
+      }
+      return prev.state === "muted" || prev.state === "silent" ? { state: "playing" } : prev;
+    });
   }, []);
 
   const cancelLoop = useCallback(() => {
@@ -247,11 +269,34 @@ export function useBreathingSession(reduceMotion: boolean): BreathingSessionApi 
     rafRef.current = requestAnimationFrame(frameRef.current);
   }, [cancelLoop]);
 
+  const reportPlayback = useCallback(
+    (
+      playback: Promise<BreathingPlaybackResult> | undefined,
+      generation: number,
+    ): Promise<BreathingPlaybackResult | null> => {
+      if (!playback) return Promise.resolve(null);
+      return playback.then((result) => {
+        // A newer start/resume/reset has superseded this attempt: drop the stale
+        // result so it cannot overwrite the current status or show a stale toast.
+        if (!mountedRef.current || generation !== playbackGenRef.current) return null;
+        setAudioStatus(result);
+        return result;
+      });
+    },
+    [],
+  );
+
   const start = useCallback(
     (technique: BreathingTechnique, durationMinutes: DurationMinutes) => {
-      if (!mountedRef.current) return;
+      if (!mountedRef.current) return Promise.resolve(null);
       // No double sessions on rapid clicks.
-      if (runningRef.current || sessionRef.current.status === "running" || sessionRef.current.status === "paused") return;
+      if (runningRef.current || sessionRef.current.status === "running" || sessionRef.current.status === "paused") {
+        return Promise.resolve(null);
+      }
+      const generation = (playbackGenRef.current += 1);
+      // Start the sound first, still inside the click's user gesture. Everything
+      // below is synchronous state setup; no async work may run before play().
+      const playback = getAmbience()?.start();
       const now = Date.now();
       sessionRef.current = startSession(
         createIdleSession({ techniqueId: technique.id, durationMs: durationMsForMinutes(durationMinutes) }),
@@ -260,13 +305,12 @@ export function useBreathingSession(reduceMotion: boolean): BreathingSessionApi 
       completedRef.current = false;
       lastPhaseRef.current = "inhale";
       viewKeyRef.current = "";
-      // Nature ambience follows session; failures are swallowed inside.
-      getAmbience()?.start();
       setStatus("running");
       setAnnounce(PHASE_LABEL.inhale);
       startLoop();
+      return reportPlayback(playback, generation);
     },
-    [getAmbience, startLoop],
+    [getAmbience, reportPlayback, startLoop],
   );
 
   const pause = useCallback(() => {
@@ -281,21 +325,26 @@ export function useBreathingSession(reduceMotion: boolean): BreathingSessionApi 
   }, [cancelLoop, syncView, writeOrb]);
 
   const resume = useCallback(() => {
-    if (sessionRef.current.status !== "paused") return;
+    if (sessionRef.current.status !== "paused") return Promise.resolve(null);
+    const generation = (playbackGenRef.current += 1);
     const now = Date.now();
     sessionRef.current = resumeSession(sessionRef.current, now);
-    ambienceRef.current?.resume();
+    const playback = ambienceRef.current?.resume();
     setStatus("running");
     startLoop();
-  }, [startLoop]);
+    return reportPlayback(playback, generation);
+  }, [reportPlayback, startLoop]);
 
   const reset = useCallback(() => {
+    // Drop any in-flight start/resume result before tearing the audio down.
+    playbackGenRef.current += 1;
     cancelLoop();
     sessionRef.current = resetSession(sessionRef.current);
     completedRef.current = false;
     lastPhaseRef.current = null;
     viewKeyRef.current = "";
     ambienceRef.current?.stop();
+    setAudioStatus(null);
     clearOrb();
     setStatus("idle");
     setAnnounce("");
@@ -316,7 +365,7 @@ export function useBreathingSession(reduceMotion: boolean): BreathingSessionApi 
   const restart = useCallback(
     (technique: BreathingTechnique, durationMinutes: DurationMinutes) => {
       reset();
-      start(technique, durationMinutes);
+      return start(technique, durationMinutes);
     },
     [reset, start],
   );
@@ -378,6 +427,7 @@ export function useBreathingSession(reduceMotion: boolean): BreathingSessionApi 
     audioMuted,
     setAudioVolume,
     setAudioMuted,
+    audioStatus,
   };
 }
 

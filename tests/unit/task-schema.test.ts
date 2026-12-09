@@ -9,27 +9,29 @@ import {
   taskStatusSchema,
 } from "@/features/tasks/schema";
 
+const deadline = { due_date: "2026-12-05" };
+
 describe("taskFormSchema", () => {
   it("requires a non-empty title", () => {
-    expect(taskFormSchema.safeParse({ title: "" }).success).toBe(false);
-    expect(taskFormSchema.safeParse({ title: "   " }).success).toBe(false);
-    expect(taskFormSchema.safeParse({ title: "Belanja" }).success).toBe(true);
+    expect(taskFormSchema.safeParse({ ...deadline, title: "" }).success).toBe(false);
+    expect(taskFormSchema.safeParse({ ...deadline, title: "   " }).success).toBe(false);
+    expect(taskFormSchema.safeParse({ ...deadline, title: "Belanja" }).success).toBe(true);
     expect(taskFormSchema.safeParse({}).success).toBe(false);
   });
 
   it("trims title", () => {
-    const r = taskFormSchema.safeParse({ title: "  Halo  " });
+    const r = taskFormSchema.safeParse({ ...deadline, title: "  Halo  " });
     expect(r.success && r.data.title).toBe("Halo");
   });
 
   it("applies pending default and nullable optionals", () => {
-    const r = taskFormSchema.safeParse({ title: "x" });
+    const r = taskFormSchema.safeParse({ ...deadline, title: "x" });
     expect(r.success).toBe(true);
     if (r.success) {
       expect(r.data.status).toBe("pending");
       expect(r.data.priority).toBeNull();
       expect(r.data.planned_date).toBeNull();
-      expect(r.data.due_date).toBeNull();
+      expect(r.data.due_date).toBe(deadline.due_date);
       expect(r.data.due_time).toBeNull();
       expect(r.data.estimated_duration_minutes).toBeNull();
       expect(r.data.category_id).toBeNull();
@@ -39,7 +41,7 @@ describe("taskFormSchema", () => {
   it("accepts valid P1-P4 priority and rejects invalid", () => {
     for (const p of ["P1", "P2", "P3", "P4"]) expect(taskPrioritySchema.safeParse(p).success).toBe(true);
     expect(taskPrioritySchema.safeParse("P5").success).toBe(false);
-    expect(taskFormSchema.safeParse({ title: "x", priority: "P5" }).success).toBe(false);
+    expect(taskFormSchema.safeParse({ ...deadline, title: "x", priority: "P5" }).success).toBe(false);
   });
 
   it("accepts valid statuses only", () => {
@@ -48,33 +50,37 @@ describe("taskFormSchema", () => {
   });
 
   it("validates date-only format YYYY-MM-DD", () => {
-    expect(taskFormSchema.safeParse({ title: "x", planned_date: "2026-12-05" }).success).toBe(true);
-    expect(taskFormSchema.safeParse({ title: "x", planned_date: "05/12/2026" }).success).toBe(false);
+    expect(taskFormSchema.safeParse({ ...deadline, title: "x", planned_date: "2026-12-05" }).success).toBe(true);
+    expect(taskFormSchema.safeParse({ ...deadline, title: "x", planned_date: "05/12/2026" }).success).toBe(false);
     expect(taskFormSchema.safeParse({ title: "x", due_date: "2026-13-99" }).success).toBe(false);
   });
 
-  it("requires due_date when due_time is set (mirrors DB constraint)", () => {
-    expect(taskFormSchema.safeParse({ title: "x", due_time: "09:30" }).success).toBe(false);
-    expect(taskFormSchema.safeParse({ title: "x", due_time: "09:30", due_date: "2026-12-05" }).success).toBe(true);
+  it("requires a valid calendar deadline with or without a time", () => {
+    for (const due_date of [undefined, null, "", "2026-02-30"]) {
+      const result = taskFormSchema.safeParse({ title: "x", due_date });
+      expect(result.success).toBe(false);
+      if (!result.success) expect(result.error.issues[0]?.path).toEqual(["due_date"]);
+    }
+    expect(taskFormSchema.safeParse({ ...deadline, title: "x", due_time: "09:30" }).success).toBe(true);
   });
 
   it("validates time format", () => {
-    expect(taskFormSchema.safeParse({ title: "x", due_date: "2026-12-05", due_time: "9:30" }).success).toBe(false);
-    expect(taskFormSchema.safeParse({ title: "x", due_date: "2026-12-05", due_time: "09:30" }).success).toBe(true);
+    expect(taskFormSchema.safeParse({ ...deadline, title: "x", due_date: "2026-12-05", due_time: "9:30" }).success).toBe(false);
+    expect(taskFormSchema.safeParse({ ...deadline, title: "x", due_date: "2026-12-05", due_time: "09:30" }).success).toBe(true);
   });
 
   it("requires positive integer estimated duration", () => {
-    expect(taskFormSchema.safeParse({ title: "x", estimated_duration_minutes: 0 }).success).toBe(false);
-    expect(taskFormSchema.safeParse({ title: "x", estimated_duration_minutes: -5 }).success).toBe(false);
-    expect(taskFormSchema.safeParse({ title: "x", estimated_duration_minutes: 1.5 }).success).toBe(false);
-    expect(taskFormSchema.safeParse({ title: "x", estimated_duration_minutes: 25 }).success).toBe(true);
-    expect(taskFormSchema.safeParse({ title: "x", estimated_duration_minutes: "" }).success).toBe(true);
+    expect(taskFormSchema.safeParse({ ...deadline, title: "x", estimated_duration_minutes: 0 }).success).toBe(false);
+    expect(taskFormSchema.safeParse({ ...deadline, title: "x", estimated_duration_minutes: -5 }).success).toBe(false);
+    expect(taskFormSchema.safeParse({ ...deadline, title: "x", estimated_duration_minutes: 1.5 }).success).toBe(false);
+    expect(taskFormSchema.safeParse({ ...deadline, title: "x", estimated_duration_minutes: 25 }).success).toBe(true);
+    expect(taskFormSchema.safeParse({ ...deadline, title: "x", estimated_duration_minutes: "" }).success).toBe(true);
   });
 
   it("category_id must be uuid or empty", () => {
-    expect(taskFormSchema.safeParse({ title: "x", category_id: "nope" }).success).toBe(false);
-    expect(taskFormSchema.safeParse({ title: "x", category_id: "550e8400-e29b-41d4-a716-446655440000" }).success).toBe(true);
-    expect(taskFormSchema.safeParse({ title: "x", category_id: "" }).success).toBe(true);
+    expect(taskFormSchema.safeParse({ ...deadline, title: "x", category_id: "nope" }).success).toBe(false);
+    expect(taskFormSchema.safeParse({ ...deadline, title: "x", category_id: "550e8400-e29b-41d4-a716-446655440000" }).success).toBe(true);
+    expect(taskFormSchema.safeParse({ ...deadline, title: "x", category_id: "" }).success).toBe(true);
   });
 });
 

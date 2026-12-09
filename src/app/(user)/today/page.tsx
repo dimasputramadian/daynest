@@ -78,7 +78,7 @@ export default async function TodayPage() {
 
         <StaggerGroup className="mt-8 grid gap-6" delay={0.02}>
           {!planError ? <StaggerItem><DailyTopThree plan={dailyPlan} allTasks={tasks} timezone={timezone} today={today} /></StaggerItem> : null}
-          <StaggerItem><TodayTasks todayTasks={todayTasks} overdue={overdue} completedToday={completedToday} inboxCount={inboxCount} /></StaggerItem>
+          <StaggerItem><TodayTasks today={today} todayTasks={todayTasks} overdue={overdue} completedToday={completedToday} inboxCount={inboxCount} /></StaggerItem>
         </StaggerGroup>
       </PageEnter>
     

@@ -102,17 +102,18 @@ export function PushPermissionControls() {
             </p>
           ) : null}
         </div>
-        {subscribed ? (
-          <Button type="button" variant="outline" size="sm" onClick={() => void disable()} disabled={pending || !supported}>
-            <BellOff className="h-4 w-4" aria-hidden="true" />
-            {pending ? "Memproses..." : "Nonaktifkan di perangkat ini"}
-          </Button>
-        ) : (
+        <div className="flex flex-wrap gap-2">
           <Button type="button" variant="outline" size="sm" onClick={() => void enable()} disabled={pending || !canEnable}>
             <BellRing className="h-4 w-4" aria-hidden="true" />
-            {pending ? "Memproses..." : "Aktifkan notifikasi"}
+            {pending ? "Memproses..." : subscribed ? "Sambungkan ulang" : "Aktifkan notifikasi"}
           </Button>
-        )}
+          {subscribed ? (
+            <Button type="button" variant="outline" size="sm" onClick={() => void disable()} disabled={pending || !supported}>
+              <BellOff className="h-4 w-4" aria-hidden="true" />
+              Nonaktifkan di perangkat ini
+            </Button>
+          ) : null}
+        </div>
       </div>
     </div>
   );

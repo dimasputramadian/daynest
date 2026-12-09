@@ -5,6 +5,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Plus, PenLine, NotebookPen, Sparkles } from "lucide-react";
+import { CursorSpotlight } from "@/components/brand/cursor-spotlight";
 import { Button } from "@/components/ui/button";
 import { JournalList } from "@/features/journal/components/JournalList";
 import type { JournalEntry, JournalSort } from "@/features/journal/types";
@@ -42,6 +43,7 @@ export function JournalPageClient({
           priority
         />
         <div className="absolute inset-0 bg-canvas/80 dark:bg-canvas/85" aria-hidden="true" />
+        <CursorSpotlight />
         <div className="relative z-10">
           <p className="text-xs font-semibold uppercase tracking-[0.14em] text-accent">Journal</p>
           <h1 className="mt-3 font-serif text-4xl tracking-tight text-ink sm:text-5xl">Journal</h1>

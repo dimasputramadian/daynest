@@ -96,6 +96,7 @@ export function EisenhowerMatrix({
   const [quickAddOpen, setQuickAddOpen] = useState(false);
   const [quickAddPriority, setQuickAddPriority] = useState<PriorityValue>(null);
   const [quickAddTitle, setQuickAddTitle] = useState("");
+  const [quickAddDate, setQuickAddDate] = useState("");
   const [quickAddBusy, setQuickAddBusy] = useState(false);
 
   const effectiveDateFilter: DateFilter = useMemo<DateFilter>(() => {
@@ -187,15 +188,16 @@ export function EisenhowerMatrix({
   const openQuickAdd = (priority: PriorityValue) => {
     setQuickAddPriority(priority);
     setQuickAddTitle("");
+    setQuickAddDate("");
     setQuickAddOpen(true);
   };
 
   const submitQuickAdd = async (e: React.FormEvent) => {
     e.preventDefault();
     const title = quickAddTitle.trim();
-    if (!title) return;
+    if (!title || !quickAddDate) return;
     setQuickAddBusy(true);
-    const res = await createTask({ title, priority: quickAddPriority ?? null, status: "pending" });
+    const res = await createTask({ title, priority: quickAddPriority ?? null, due_date: quickAddDate });
     setQuickAddBusy(false);
     if (res.status === "error") { toast.error(res.message); return; }
     toast.success(res.message);
@@ -231,7 +233,7 @@ export function EisenhowerMatrix({
             Kategori
             <select aria-label="Filter kategori" className={selectClass} value={filterCategory} onChange={(e) => setFilterCategory(e.target.value)}>
               <option value="all">Semua kategori</option>
-              <option value="none">Tanpa kategori</option>
+              <option value="none">Belum dikelompokkan</option>
               {categories.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
             </select>
           </label>
@@ -330,7 +332,11 @@ export function EisenhowerMatrix({
           <form onSubmit={submitQuickAdd} className="grid gap-3">
             <label className="grid gap-1.5 text-sm">
               Judul
-              <Input autoFocus value={quickAddTitle} onChange={(e) => setQuickAddTitle(e.target.value)} placeholder="Apa yang ingin kamu kerjakan?" aria-label="Judul task" />
+              <Input autoFocus required value={quickAddTitle} onChange={(e) => setQuickAddTitle(e.target.value)} placeholder="Apa yang ingin kamu kerjakan?" aria-label="Judul task" />
+            </label>
+            <label className="grid gap-1.5 text-sm">
+              Tanggal deadline
+              <Input type="date" required value={quickAddDate} onChange={(e) => setQuickAddDate(e.target.value)} />
             </label>
             <div className="flex justify-end gap-2">
               <Button type="button" variant="outline" onClick={() => setQuickAddOpen(false)}>Batal</Button>

@@ -57,13 +57,14 @@ describe("Phase 5 — Brain Dump", () => {
 describe("Phase 5 — Brain Dump to Task schema", () => {
   const tid = "22222222-2222-4222-8222-222222222222";
   it("requires selected text + title; confirm priority; not whole journal", () => {
-    expect(createTaskFromSelectionSchema.safeParse({ id: tid, selected_text: "x", title: "x" }).success).toBe(true);
-    expect(createTaskFromSelectionSchema.safeParse({ id: tid, selected_text: "", title: "x" }).success).toBe(false); // no selection
-    expect(createTaskFromSelectionSchema.safeParse({ id: tid, selected_text: "x", title: "" }).success).toBe(false); // title required
-    expect(createTaskFromSelectionSchema.safeParse({ id: tid, selected_text: "x", title: "x", priority: "P1" }).success).toBe(true);
-    expect(createTaskFromSelectionSchema.safeParse({ id: tid, selected_text: "x", title: "x", priority: "P9" }).success).toBe(false);
-    expect(createTaskFromSelectionSchema.safeParse({ id: tid, selected_text: "x", title: "x", priority: null }).success).toBe(true);
-    expect(createTaskFromSelectionSchema.safeParse({ id: tid, selected_text: "x", title: "x".repeat(501) }).success).toBe(false);
+    expect(createTaskFromSelectionSchema.safeParse({ id: tid, selected_text: "x", title: "x" }).success).toBe(false);
+    expect(createTaskFromSelectionSchema.safeParse({ id: tid, due_date: "2026-12-05", selected_text: "x", title: "x" }).success).toBe(true);
+    expect(createTaskFromSelectionSchema.safeParse({ id: tid, due_date: "2026-12-05", selected_text: "", title: "x" }).success).toBe(false); // no selection
+    expect(createTaskFromSelectionSchema.safeParse({ id: tid, due_date: "2026-12-05", selected_text: "x", title: "" }).success).toBe(false); // title required
+    expect(createTaskFromSelectionSchema.safeParse({ id: tid, due_date: "2026-12-05", selected_text: "x", title: "x", priority: "P1" }).success).toBe(true);
+    expect(createTaskFromSelectionSchema.safeParse({ id: tid, due_date: "2026-12-05", selected_text: "x", title: "x", priority: "P9" }).success).toBe(false);
+    expect(createTaskFromSelectionSchema.safeParse({ id: tid, due_date: "2026-12-05", selected_text: "x", title: "x", priority: null }).success).toBe(true);
+    expect(createTaskFromSelectionSchema.safeParse({ id: tid, due_date: "2026-12-05", selected_text: "x", title: "x".repeat(501) }).success).toBe(false);
   });
 });
 

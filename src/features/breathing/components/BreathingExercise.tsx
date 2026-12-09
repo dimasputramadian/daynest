@@ -1,7 +1,8 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import Link from "next/link";
+import { toast } from "sonner";
 import {
   CheckCircle2,
   Leaf,
@@ -37,12 +38,79 @@ import { useBreathingSession } from "@/features/breathing/use-breathing-session"
 import { BreathingOrb } from "@/features/breathing/components/BreathingOrb";
 import { trackEvent } from "@/features/analytics/track";
 import { FeatureIntro } from "@/components/layout/feature-intro";
+import type { BreathingPlaybackResult, BreathingPlaybackState } from "@/lib/audio/breathing-ambience";
 import type { ReducedMotionPreference } from "@/types/database";
 
 const SAFETY_COPY =
   "Berhenti jika merasa pusing, sesak, atau tidak nyaman. Jangan lakukan latihan ini saat mengemudi atau melakukan aktivitas yang membutuhkan perhatian penuh. Daynest bukan pengganti bantuan profesional.";
 
 const COMPLETION_MESSAGE = "Terima kasih sudah meluangkan waktu.";
+
+const AUDIO_TOAST_ID = "breathe-ambience";
+
+// Hydration probe: server + first client render read the server snapshot (false),
+// then the client snapshot flips to true after hydration. No subscribe needed.
+const subscribeHydration = () => () => {};
+const getClientHydrated = () => true;
+const getServerHydrated = () => false;
+
+const AUDIO_STATUS_COPY: Record<BreathingPlaybackState, string> = {
+  playing: "Suara alam aktif",
+  muted: "Suara alam aktif, tetapi sedang bisu",
+  silent: "Volume suara alam 0%",
+  blocked: "Browser memblokir suara alam",
+  unsupported: "Suara alam tidak didukung browser ini",
+  error: "Suara alam gagal diputar",
+};
+
+const AUDIO_STATUS_TONE: Record<BreathingPlaybackState, string> = {
+  playing: "text-success",
+  muted: "text-warning",
+  silent: "text-warning",
+  blocked: "text-danger",
+  unsupported: "text-danger",
+  error: "text-danger",
+};
+
+const AUDIO_STATUS_DOT: Record<BreathingPlaybackState, string> = {
+  playing: "bg-success",
+  muted: "bg-warning",
+  silent: "bg-warning",
+  blocked: "bg-danger",
+  unsupported: "bg-danger",
+  error: "bg-danger",
+};
+
+/** Honest feedback for the real play() outcome (never claims sound that did not start). */
+function notifyPlayback(result: BreathingPlaybackResult | null): void {
+  if (!result) return;
+  switch (result.state) {
+    case "playing":
+      toast.success("Suara alam aktif.", { id: AUDIO_TOAST_ID, duration: 2500 });
+      break;
+    case "muted":
+      toast.info("Suara alam dalam mode bisu. Ketuk ikon volume untuk mendengar.", {
+        id: AUDIO_TOAST_ID,
+        duration: 6000,
+      });
+      break;
+    case "silent":
+      toast.warning("Volume suara alam 0%. Naikkan slider volume untuk mendengar.", {
+        id: AUDIO_TOAST_ID,
+        duration: 6000,
+      });
+      break;
+    case "blocked":
+      toast.error("Browser memblokir suara alam. Ketuk sekali di halaman, lalu coba lagi.", {
+        id: AUDIO_TOAST_ID,
+        description: result.detail,
+      });
+      break;
+    default:
+      toast.error("Suara alam gagal diputar.", { id: AUDIO_TOAST_ID, description: result.detail });
+      break;
+  }
+}
 
 const iconBtn =
   "inline-flex h-11 w-11 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-muted hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring";
@@ -53,15 +121,22 @@ const actionBtn =
 const chipBtn =
   "inline-flex min-h-[44px] items-center justify-center rounded-lg border px-3 py-2 text-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring";
 
-export function BreathingExercise({ reducedMotion = "system" }: { reducedMotion?: ReducedMotionPreference } = {}) {
+export function BreathingExercise({
+  reducedMotion = "system",
+  isAuthenticated = false,
+}: {
+  reducedMotion?: ReducedMotionPreference;
+  /** Signed-in users exit to their account home; guests go back to the landing page. */
+  isAuthenticated?: boolean;
+} = {}) {
   return (
     <MotionPreferences preference={reducedMotion}>
-      <BreathingExerciseInner />
+      <BreathingExerciseInner isAuthenticated={isAuthenticated} />
     </MotionPreferences>
   );
 }
 
-function BreathingExerciseInner() {
+function BreathingExerciseInner({ isAuthenticated }: { isAuthenticated: boolean }) {
   // `MotionPreferences` already combines app preference (system/on/off) with
   // system `prefers-reduced-motion`. Do not OR raw system reduce on top, which
   // would prevent explicit app "off" (`.motion-full`) from restoring motion.
@@ -70,6 +145,11 @@ function BreathingExerciseInner() {
   const [techniqueId, setTechniqueId] = useState<BreathingTechniqueId>(DEFAULT_TECHNIQUE_ID);
   const [durationMinutes, setDurationMinutes] = useState<DurationMinutes>(DEFAULT_DURATION_MINUTES);
   const [fullscreen, setFullscreen] = useState(false);
+  // Deterministic first render: the server and initial client render agree on
+  // `href="/"`. Auth is server-derived and can disagree with a stale/prefetched
+  // RSC payload, so the auth-aware destination is only used after hydration.
+  const hydrated = useSyncExternalStore(subscribeHydration, getClientHydrated, getServerHydrated);
+  const exitHref = hydrated && isAuthenticated ? "/today" : "/";
   const rootRef = useRef<HTMLDivElement>(null);
 
   const session = useBreathingSession(reduce);
@@ -80,6 +160,21 @@ function BreathingExerciseInner() {
   const running = status === "running";
   const paused = status === "paused";
   const completed = status === "completed";
+
+  // Start audio/session first; analytics is fire-and-forget and must never run
+  // before the user-gesture audio call. The toast reports the real play() result.
+  const startSession = useCallback(() => {
+    void session.start(technique, durationMinutes).then(notifyPlayback);
+    trackEvent("breathing_started", { route: "/breathe", feature: "breathe", metadata: { mode: technique.id } });
+  }, [durationMinutes, session, technique]);
+
+  const resumeSession = useCallback(() => {
+    void session.resume().then(notifyPlayback);
+  }, [session]);
+
+  const repeatSession = useCallback(() => {
+    void session.restart(technique, durationMinutes).then(notifyPlayback);
+  }, [durationMinutes, session, technique]);
 
   // ---- fullscreen (Fullscreen API + fixed fallback) ----
   const toggleFullscreen = useCallback(async () => {
@@ -128,13 +223,13 @@ function BreathingExerciseInner() {
       if (e.code === "Space" && (e.target === document.body || target === null)) {
         e.preventDefault();
         if (running) session.pause();
-        else if (paused) session.resume();
-        else if (!completed) { trackEvent("breathing_started", { route: "/breathe", feature: "breathe", metadata: { mode: technique.id } }); session.start(technique, durationMinutes); }
+        else if (paused) resumeSession();
+        else if (!completed) startSession();
       }
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [completed, durationMinutes, fullscreen, paused, running, session, technique]);
+  }, [completed, fullscreen, paused, resumeSession, running, session, startSession]);
 
   // ---- page title ----
   useEffect(() => {
@@ -162,7 +257,7 @@ function BreathingExerciseInner() {
       <header className="z-10 flex shrink-0 items-center justify-between gap-2 px-4 py-3 sm:px-6">
         <IconTooltip label="Keluar dari Breathe">
           <Link
-            href="/"
+            href={exitHref}
             className="inline-flex min-h-[44px] items-center gap-1.5 text-sm text-muted-foreground hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring rounded-md px-1"
             aria-label="Keluar dari Breathe"
           >
@@ -197,10 +292,7 @@ function BreathingExerciseInner() {
             </FeatureIntro>
           ) : null}
           {completed ? (
-            <CompletionView
-              onRepeat={() => session.restart(technique, durationMinutes)}
-              onFinish={session.reset}
-            />
+            <CompletionView onRepeat={repeatSession} onFinish={session.reset} />
           ) : (
             <>
               {/* hero text (not inside the scaled orb) */}
@@ -325,7 +417,7 @@ function BreathingExerciseInner() {
               >
                 <button
                   type="button"
-                  onClick={() => { trackEvent("breathing_started", { route: "/breathe", feature: "breathe", metadata: { mode: technique.id } }); session.start(technique, durationMinutes); }}
+                  onClick={startSession}
                   disabled={active}
                   className={cn(actionBtn, "bg-primary text-primary-foreground hover:bg-primary/90")}
                 >
@@ -343,7 +435,7 @@ function BreathingExerciseInner() {
                 </button>
                 <button
                   type="button"
-                  onClick={session.resume}
+                  onClick={resumeSession}
                   disabled={!paused}
                   className={cn(actionBtn, "border border-border bg-surface text-ink hover:bg-muted")}
                 >
@@ -380,6 +472,7 @@ function BreathingExerciseInner() {
                   onClick={() => session.setAudioMuted(!session.audioMuted)}
                   aria-pressed={session.audioMuted}
                   aria-label={session.audioMuted ? "Aktifkan suara alam" : "Matikan suara alam"}
+                  title={session.audioMuted ? "Aktifkan suara alam" : "Matikan suara alam"}
                   className={iconBtn}
                 >
                   {session.audioMuted ? <VolumeX className="h-4 w-4" aria-hidden="true" /> : <Volume2 className="h-4 w-4" aria-hidden="true" />}
@@ -403,6 +496,23 @@ function BreathingExerciseInner() {
                   {Math.round(session.audioVolume * 100)}%
                 </span>
               </div>
+
+              {/* real playback feedback (success / muted / blocked / failed) */}
+              {session.audioStatus ? (
+                <p
+                  className={cn(
+                    "flex items-center justify-center gap-1.5 text-xs",
+                    AUDIO_STATUS_TONE[session.audioStatus.state],
+                  )}
+                  role="status"
+                >
+                  <span
+                    className={cn("h-1.5 w-1.5 shrink-0 rounded-full", AUDIO_STATUS_DOT[session.audioStatus.state])}
+                    aria-hidden="true"
+                  />
+                  {AUDIO_STATUS_COPY[session.audioStatus.state]}
+                </p>
+              ) : null}
             </>
           )}
         </main>

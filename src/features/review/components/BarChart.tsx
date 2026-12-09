@@ -24,6 +24,7 @@ export function BarChart({
   series2Label,
   className,
   valueLabel = "Nilai",
+  scrollable = false,
 }: {
   title: string;
   unit?: string;
@@ -33,6 +34,7 @@ export function BarChart({
   series2Label?: string;
   className?: string;
   valueLabel?: string;
+  scrollable?: boolean;
 }) {
   const hasData = data.some((d) => d.value > 0 || (d.value2 ?? 0) > 0);
   const max = Math.max(1, ...data.flatMap((d) => [d.value, d.value2 ?? 0]));
@@ -47,21 +49,28 @@ export function BarChart({
       ) : (
         <div className="mt-4">
           {/* visual bars */}
-          <div className="flex items-end gap-1 sm:gap-1.5" role="img" aria-label={`${title}. ${data.length} titik data. Lihat tabel di bawah.`}>
-            {data.map((d, i) => {
-              const h = Math.round((d.value / max) * 100);
-              const h2 = d.value2 !== undefined ? Math.round((d.value2 / max) * 100) : null;
-              return (
-                <div key={`${d.label}-${i}`} className="flex min-w-0 flex-1 flex-col items-center" title={d.title ?? `${d.label}: ${fmt(d.value)}${unit ? ` ${unit}` : ""}`}>
-                  <span className="mb-1 text-[10px] tabular-nums text-muted-foreground">{fmt(d.value)}{d.value2 !== undefined ? `/${fmt(d.value2)}` : ""}</span>
-                  <div className="flex h-24 w-full items-end justify-center gap-0.5">
-                    <div className="w-full max-w-[10px] rounded-t-sm bg-chart-1" style={{ height: `${Math.max(d.value > 0 ? 4 : 0, h)}%` }} aria-hidden="true" />
-                    {h2 !== null ? <div className="w-full max-w-[10px] rounded-t-sm bg-chart-2" style={{ height: `${Math.max((d.value2 ?? 0) > 0 ? 4 : 0, h2)}%` }} aria-hidden="true" /> : null}
+          <div
+            className={scrollable ? "overflow-x-auto rounded-sm pb-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring" : undefined}
+            tabIndex={scrollable ? 0 : undefined}
+            role={scrollable ? "region" : undefined}
+            aria-label={scrollable ? `Area grafik ${title}` : undefined}
+          >
+            <div className="flex items-end gap-1 sm:gap-1.5" style={scrollable ? { minWidth: data.length * 42 } : undefined} role="img" aria-label={`${title}. ${data.length} titik data. Lihat tabel di bawah.`}>
+              {data.map((d, i) => {
+                const h = Math.round((d.value / max) * 100);
+                const h2 = d.value2 !== undefined ? Math.round((d.value2 / max) * 100) : null;
+                return (
+                  <div key={`${d.label}-${i}`} className="flex min-w-0 flex-1 flex-col items-center" title={d.title ?? `${d.label}: ${fmt(d.value)}${unit ? ` ${unit}` : ""}`}>
+                    <span className="mb-1 text-[10px] tabular-nums text-muted-foreground">{fmt(d.value)}{d.value2 !== undefined ? `/${fmt(d.value2)}` : ""}</span>
+                    <div className="flex h-24 w-full items-end justify-center gap-0.5">
+                      <div className="w-full max-w-[10px] rounded-t-sm bg-chart-1" style={{ height: `${Math.max(d.value > 0 ? 4 : 0, h)}%` }} aria-hidden="true" />
+                      {h2 !== null ? <div className="w-full max-w-[10px] rounded-t-sm bg-chart-2" style={{ height: `${Math.max((d.value2 ?? 0) > 0 ? 4 : 0, h2)}%` }} aria-hidden="true" /> : null}
+                    </div>
+                    <span className="mt-1 w-full break-words text-center text-[10px] leading-tight text-muted-foreground [overflow-wrap:anywhere]">{d.short ?? d.label}</span>
                   </div>
-                  <span className="mt-1 w-full break-words text-center text-[10px] leading-tight text-muted-foreground [overflow-wrap:anywhere]">{d.short ?? d.label}</span>
-                </div>
-              );
-            })}
+                );
+              })}
+            </div>
           </div>
 
           {/* text alternative */}
