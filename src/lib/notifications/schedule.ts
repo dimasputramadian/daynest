@@ -53,7 +53,7 @@ export type TaskDeadlineInput = {
   due_time: string | null;
 };
 
-export type NotificationKind = "task_deadline" | "daily_planning";
+export type NotificationKind = "task_deadline" | "daily_planning" | "test_notification";
 
 export interface WebPushPayload {
   title: string;
@@ -64,6 +64,7 @@ export interface WebPushPayload {
   tag: string;
   taskId?: string;
   timestamp: number;
+  deliveryId?: string;
 }
 
 export function safeTimeZone(value: string | null | undefined, fallback = DEFAULT_TIMEZONE): string {

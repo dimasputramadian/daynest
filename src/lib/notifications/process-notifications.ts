@@ -33,6 +33,7 @@ interface SubscriptionRow {
   endpoint: string;
   p256dh: string;
   auth: string;
+  expiration_time?: string | null;
 }
 
 interface PreferenceRow {
@@ -215,6 +216,7 @@ export async function markClaim(
   statusCode?: number,
   errorCode?: string,
   retryableFailure = false,
+  acceptedStatusCode?: number,
 ): Promise<void> {
   try {
     const canRetry = status === "failed" && retryableFailure && claim.attempts < claim.maxAttempts;
@@ -222,7 +224,7 @@ export async function markClaim(
       .from("notification_deliveries")
       .update({
         status,
-        status_code: statusCode ?? null,
+        status_code: statusCode ?? acceptedStatusCode ?? null,
         error_code: errorCode ?? null,
         retryable: canRetry,
         next_retry_at: canRetry ? retryAtIso(Date.now(), claim.attempts) : null,
@@ -248,6 +250,8 @@ function safeErrorCode(error: unknown): { statusCode?: number; errorCode: string
 interface SendOutcome {
   sent: boolean;
   removedSubscription: boolean;
+  statusCode?: number;
+  errorCode?: string;
 }
 
 async function sendToSubscription(
@@ -258,9 +262,14 @@ async function sendToSubscription(
   claim: DeliveryClaim,
 ): Promise<SendOutcome> {
   try {
-    await webpush.sendNotification(
+    if (subscription.expiration_time && Date.parse(subscription.expiration_time) <= Date.now()) {
+      await markClaim(admin, claim, subscription.user_id, "failed", 410, "subscription_expired");
+      await admin.from("push_subscriptions").delete().eq("id", subscription.id).eq("user_id", subscription.user_id);
+      return { sent: false, removedSubscription: true, statusCode: 410, errorCode: "subscription_expired" };
+    }
+    const response = await webpush.sendNotification(
       { endpoint: subscription.endpoint, keys: { p256dh: subscription.p256dh, auth: subscription.auth } },
-      JSON.stringify(payload),
+      JSON.stringify({ ...payload, deliveryId: claim.id }),
       {
         vapidDetails: { subject: vapid.subject, publicKey: vapid.publicKey, privateKey: vapid.privateKey },
         TTL: 60 * 60, // retention at push service; app retries are separately bounded
@@ -268,8 +277,9 @@ async function sendToSubscription(
         agent: safePushAgent, // DNS + private-IP SSRF checks at actual connection time
       },
     );
-    await markClaim(admin, claim, subscription.user_id, "sent");
-    return { sent: true, removedSubscription: false };
+    const acceptedStatus = typeof response?.statusCode === "number" ? response.statusCode : undefined;
+    await markClaim(admin, claim, subscription.user_id, "sent", undefined, undefined, false, acceptedStatus);
+    return { sent: true, removedSubscription: false, statusCode: acceptedStatus };
   } catch (error) {
     const { statusCode, errorCode } = safeErrorCode(error);
     let removedSubscription = false;
@@ -284,8 +294,39 @@ async function sendToSubscription(
         /* expired subscriptions are also removable on later verified re-registration */
       }
     }
-    return { sent: false, removedSubscription };
+    return { sent: false, removedSubscription, statusCode, errorCode };
   }
+}
+
+/** Send one diagnostic push to a verified device, independent of cron and preferences. */
+export async function sendTestNotification(admin: Admin, userId: string, subscription: SubscriptionRow) {
+  const vapid = vapidConfig();
+  if (!vapid) return { ok: false, reason: "not_configured" } as const;
+  if (subscription.user_id !== userId) return { ok: false, reason: "not_found" } as const;
+  if (!isSafePushEndpointSyntax(subscription.endpoint)) return { ok: false, reason: "invalid_subscription" } as const;
+  // Fixed five-minute bucket is enforced by notification_deliveries' unique key.
+  const bucket = Math.floor(Date.now() / 300_000);
+  const { data: inserted, error } = await admin.from("notification_deliveries")
+    .insert({
+      user_id: userId, kind: "test_notification", dedupe_key: `test:${bucket}`,
+      task_id: null, subscription_id: subscription.id, occurrence_at: null,
+      status: "pending", attempts: 1, max_attempts: MAX_NOTIFICATION_ATTEMPTS,
+      retryable: false, next_retry_at: null, last_attempt_at: new Date().toISOString(),
+    }).select("id").maybeSingle();
+  if (error) return { ok: false, reason: error.code === "23505" ? "rate_limited" : "delivery_log_failed" } as const;
+  if (!inserted?.id) return { ok: false, reason: "delivery_log_failed" } as const;
+  const claim: DeliveryClaim = { id: inserted.id, attempts: 1, maxAttempts: MAX_NOTIFICATION_ATTEMPTS };
+  const outcome = await sendToSubscription(admin, vapid, subscription, {
+    title: "Daynest",
+    body: "Notifikasi percobaan Daynest berhasil diterima.",
+    url: "/settings#notifikasi",
+    kind: "test_notification",
+    tag: `daynest-test-${claim.id}`,
+    timestamp: Date.now(),
+  }, claim);
+  return outcome.sent
+    ? { ok: true, deliveryId: claim.id, statusCode: outcome.statusCode } as const
+    : { ok: false, reason: outcome.errorCode ?? "send_failed", statusCode: outcome.statusCode } as const;
 }
 
 async function sendToAllSubscriptions(
@@ -342,7 +383,7 @@ export async function processNotifications(admin: Admin, now: Date = new Date())
   try {
     const { data, error } = await admin
       .from("push_subscriptions")
-      .select("id, user_id, endpoint, p256dh, auth");
+      .select("id, user_id, endpoint, p256dh, auth, expiration_time");
     if (error) return emptyResult("subscriptions_query_failed");
     subscriptionRows = ((data as SubscriptionRow[] | null) ?? []).filter(
       (s) =>

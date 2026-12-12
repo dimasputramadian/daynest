@@ -170,7 +170,7 @@ export type Database = {
         Row: {
           id: string;
           user_id: string;
-          kind: "task_deadline" | "daily_planning";
+          kind: "task_deadline" | "daily_planning" | "test_notification";
           dedupe_key: string;
           task_id: string | null;
           subscription_id: string;
@@ -185,11 +185,14 @@ export type Database = {
           last_attempt_at: string | null;
           created_at: string;
           sent_at: string | null;
+          browser_received_at: string | null;
+          notification_displayed_at: string | null;
+          notification_display_error: string | null;
         };
         Insert: {
           id?: string;
           user_id: string;
-          kind: "task_deadline" | "daily_planning";
+          kind: "task_deadline" | "daily_planning" | "test_notification";
           dedupe_key: string;
           task_id?: string | null;
           subscription_id: string;
@@ -204,11 +207,14 @@ export type Database = {
           last_attempt_at?: string | null;
           created_at?: string;
           sent_at?: string | null;
+          browser_received_at?: string | null;
+          notification_displayed_at?: string | null;
+          notification_display_error?: string | null;
         };
         Update: {
           id?: string;
           user_id?: string;
-          kind?: "task_deadline" | "daily_planning";
+          kind?: "task_deadline" | "daily_planning" | "test_notification";
           dedupe_key?: string;
           task_id?: string | null;
           subscription_id?: string;
@@ -222,6 +228,9 @@ export type Database = {
           next_retry_at?: string | null;
           last_attempt_at?: string | null;
           sent_at?: string | null;
+          browser_received_at?: string | null;
+          notification_displayed_at?: string | null;
+          notification_display_error?: string | null;
         };
         Relationships: [];
       };

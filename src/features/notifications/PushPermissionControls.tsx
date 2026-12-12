@@ -41,6 +41,8 @@ export function PushPermissionControls() {
   const [permission, setPermission] = React.useState<PushPermissionState>("unsupported");
   const [subscribed, setSubscribed] = React.useState(false);
   const [pending, setPending] = React.useState(false);
+  const [testing, setTesting] = React.useState(false);
+  const [testMessage, setTestMessage] = React.useState("");
 
   const refresh = React.useCallback(async () => {
     setMounted(true);
@@ -83,6 +85,35 @@ export function PushPermissionControls() {
     }
   };
 
+  const sendTest = async () => {
+    if (testing || !subscribed) return;
+    setTesting(true);
+    setTestMessage("");
+    try {
+      const registration = await navigator.serviceWorker.getRegistration("/");
+      const subscription = await registration?.pushManager.getSubscription();
+      if (!subscription) throw new Error("subscription_missing");
+      const response = await fetch("/api/notifications/test", {
+        method: "POST", headers: { "content-type": "application/json" },
+        body: JSON.stringify({ endpoint: subscription.endpoint }),
+      });
+      const result = await response.json() as { ok?: boolean; error?: string };
+      if (response.ok && result.ok) {
+        setTestMessage("Diterima layanan push. Periksa notifikasi perangkat.");
+      } else if (response.status === 429) {
+        setTestMessage("Tunggu beberapa menit sebelum mencoba lagi.");
+      } else if (response.status === 404 || response.status === 410) {
+        setTestMessage("Langganan perangkat tidak valid. Sambungkan ulang notifikasi.");
+      } else {
+        setTestMessage(`Pengiriman gagal${result.error ? ` (${result.error})` : ""}. Coba lagi.`);
+      }
+    } catch {
+      setTestMessage("Tidak dapat mengirim notifikasi percobaan. Periksa koneksi.");
+    } finally {
+      setTesting(false);
+    }
+  };
+
   return (
     <div className="rounded-xl border border-border bg-surface px-4 py-3">
       <div className="flex flex-wrap items-start justify-between gap-3">
@@ -113,6 +144,13 @@ export function PushPermissionControls() {
               Nonaktifkan di perangkat ini
             </Button>
           ) : null}
+        </div>
+        <div className="w-full border-t border-border pt-3">
+          <Button type="button" variant="outline" size="sm" disabled={!subscribed || pending || testing}
+            onClick={() => void sendTest()}>
+            {testing ? "Mengirim..." : "Kirim notifikasi percobaan"}
+          </Button>
+          {testMessage ? <p role="status" className="mt-2 text-xs text-muted-foreground">{testMessage}</p> : null}
         </div>
       </div>
     </div>

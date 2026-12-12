@@ -38,19 +38,42 @@ export function vapidPublicKeyConfigured(): boolean {
 
 async function getRegistration(): Promise<ServiceWorkerRegistration> {
   const existing = await navigator.serviceWorker.getRegistration("/");
-  if (existing) return existing;
+  if (existing && registrationUsesDaynestWorker(existing)) return existing;
   // PwaProvider registers in production; register explicitly if absent.
   const registration = await navigator.serviceWorker.register("/sw.js", { scope: "/" });
   return registration;
+}
+
+function registrationUsesDaynestWorker(registration: ServiceWorkerRegistration): boolean {
+  const worker = registration.active ?? registration.waiting ?? registration.installing;
+  if (!worker) return false;
+  try { return new URL(worker.scriptURL).pathname === "/sw.js"; } catch { return false; }
+}
+
+async function applicationServerKeyMatches(subscription: PushSubscription, expected: string): Promise<boolean> {
+  const actual = subscription.options.applicationServerKey;
+  if (!expected || !actual) return false;
+  const expectedBytes = urlBase64ToUint8Array(expected);
+  const actualBytes = new Uint8Array(actual);
+  return expectedBytes.length === actualBytes.length && expectedBytes.every((byte, i) => byte === actualBytes[i]);
 }
 
 export async function pushSubscribed(): Promise<boolean> {
   if (!pushSupported()) return false;
   try {
     const registration = await navigator.serviceWorker.getRegistration("/");
-    if (!registration) return false;
+    if (!registration || !registrationUsesDaynestWorker(registration)) return false;
     const subscription = await registration.pushManager.getSubscription();
-    return subscription !== null;
+    if (!subscription) return false;
+    const expected = (process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY ?? "").trim();
+    if (!(await applicationServerKeyMatches(subscription, expected))) return false;
+    const response = await fetch("/api/notifications/subscription-status", {
+      method: "POST", headers: { "content-type": "application/json" },
+      body: JSON.stringify({ endpoint: subscription.endpoint }),
+    });
+    if (!response.ok) return false;
+    const status = await response.json() as { connected?: boolean };
+    return status.connected === true;
   } catch {
     return false;
   }
@@ -77,8 +100,13 @@ export async function enablePushNotifications(): Promise<PushResult> {
     await navigator.serviceWorker.ready;
 
     const existingSubscription = await registration.pushManager.getSubscription();
-    const hadSubscription = existingSubscription !== null;
+    let createdNew = existingSubscription === null;
     let subscription = existingSubscription;
+    if (subscription && !(await applicationServerKeyMatches(subscription, vapidPublicKey))) {
+      await subscription.unsubscribe();
+      subscription = null;
+      createdNew = true;
+    }
     if (!subscription) {
       subscription = await registration.pushManager.subscribe({
         userVisibleOnly: true,
@@ -94,7 +122,7 @@ export async function enablePushNotifications(): Promise<PushResult> {
     if (!response.ok) {
       // Roll back a freshly created browser subscription if the server refused;
       // pre-existing subscriptions stay untouched.
-      if (!hadSubscription) {
+      if (createdNew) {
         try {
           await subscription.unsubscribe();
         } catch {

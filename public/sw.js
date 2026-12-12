@@ -4,7 +4,7 @@
  * Network-only for navigations; offline fallback only on navigation failure.
  * No forced reload/skipWaiting on install (avoid disrupting focus/journal). */
 
-const VERSION = "aa1178b1a07136f7";
+const VERSION = "c5de4f059fda9d6a";
 const STATIC_CACHE = `daynest-static-${VERSION}`;
 const OFFLINE_URL = "/offline";
 
@@ -172,6 +172,21 @@ function clampText(value, max, fallback) {
   return trimmed.length > max ? `${trimmed.slice(0, max - 1)}...` : trimmed;
 }
 
+async function reportPushStage(deliveryId, phase) {
+  if (typeof deliveryId !== "string" || !/^[0-9a-f]{8}-[0-9a-f-]{27,}$/i.test(deliveryId)) return;
+  try {
+    const response = await fetch("/api/notifications/receipt", {
+      method: "POST",
+      credentials: "same-origin",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ deliveryId, phase }),
+    });
+    if (!response.ok) console.warn("[Daynest push] Receipt report rejected", phase, response.status);
+  } catch (error) {
+    console.warn("[Daynest push] Receipt report unavailable", phase, error);
+  }
+}
+
 self.addEventListener("push", (event) => {
   event.waitUntil((async () => {
     let payload = {};
@@ -186,7 +201,10 @@ self.addEventListener("push", (event) => {
         }
       }
     }
-    if (typeof payload !== "object" || payload === null) payload = {};
+    if (typeof payload !== "object" || payload === null || Array.isArray(payload)) payload = {};
+
+    const deliveryId = typeof payload.deliveryId === "string" ? payload.deliveryId : null;
+    const receivedReport = reportPushStage(deliveryId, "received");
 
     const title = clampText(payload.title, 120, "Daynest");
     const body = clampText(payload.body, 300, "");
@@ -207,8 +225,11 @@ self.addEventListener("push", (event) => {
 
     try {
       await self.registration.showNotification(title, options);
-    } catch {
-      // Notification display failure must not break other push handling.
+      await Promise.allSettled([receivedReport, reportPushStage(deliveryId, "displayed")]);
+    } catch (error) {
+      console.error("[Daynest push] showNotification failed", error);
+      await Promise.allSettled([receivedReport, reportPushStage(deliveryId, "display_failed")]);
+      return;
     }
 
     if (kind === "task_deadline") {
